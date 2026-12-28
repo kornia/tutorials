@@ -1,13 +1,16 @@
 project:
   output-dir: _site
   type: website
+  render:
+    - "index.qmd"
+    - "nbs/*.ipynb"
 
 website:
-  title: "Kornia"
-  description: ""
+  title: "kornia.org"
+  description: "Reproducible computer vision tutorials and workflows for Kornia (PyTorch) and kornia-rs (Rust)."
   page-navigation: true
   favicon: "tutorials/_static/img/kornia_logo_favicon.png"
-  site-url: https://kornia.github.io/tutorials/
+  site-url: https://www.kornia.org/tutorials/
   repo-url: https://github.com/kornia/tutorials/
   repo-branch: master
   repo-actions: [edit, source, issue]
@@ -21,71 +24,118 @@ website:
     type: overlay
 
   navbar:
-    collapse: false
+    collapse: true
     pinned: true
     search: true
-    logo: "tutorials/_static/img/kornia_logo_mini.png"
+    title: "kornia.org"
+    left:
+      - text: "Experiment"
+        menu:
+          - text: "Vision operators"
+            href: "https://www.kornia.org/playground/"
+          - text: "Models"
+            href: "https://www.kornia.org/playground/models/object-detection-rtdetr/"
+          - text: "Pipelines"
+            href: "https://www.kornia.org/playground/pipelines/"
+          - text: "Robot simulator"
+            href: "https://www.kornia.org/robot/"
+      - text: "Projects"
+        menu:
+          - text: "kornia"
+            href: "https://github.com/kornia/kornia"
+          - text: "kornia-rs"
+            href: "https://github.com/kornia/kornia-rs"
+          - text: "Bubbaloop"
+            href: "https://github.com/kornia/bubbaloop"
+          - text: "kornia-slam"
+            href: "https://www.kornia.org/slam/"
+          - text: "vision-rt"
+            href: "https://github.com/kornia/vision-rt"
+          - text: "sensor-rt"
+            href: "https://github.com/kornia/sensor-rt"
+          - text: "All projects →"
+            href: "https://www.kornia.org/projects/"
+      - text: "Docs"
+        menu:
+          - text: "Kornia (PyTorch)"
+            href: "https://kornia.readthedocs.io"
+          - text: "kornia-rs"
+            href: "https://docs.rs/kornia-imgproc"
+          - text: "Bubbaloop"
+            href: "https://www.kornia.org/bubbaloop/"
+          - text: "Tutorials"
+            file: index.qmd
+          - text: "Blog"
+            href: "https://www.kornia.org/blog/"
+          - text: "News"
+            href: "https://www.kornia.org/news/"
+      - text: "Support"
+        menu:
+          - text: "Sponsor Kornia"
+            href: "https://www.kornia.org/sponsor/"
+          - text: "Community"
+            href: "https://www.kornia.org/community/"
+          - text: "Discord"
+            href: "https://discord.gg/HfnywwpBnD"
+          - text: "GitHub Discussions"
+            href: "https://github.com/kornia/kornia/discussions"
+          - text: "Report a bug"
+            href: "https://github.com/kornia/kornia/issues/new/choose"
     right:
       - icon: github
-        href: https://github.com/kornia/
-      - icon: twitter
-        href: https://twitter.com/kornia_foss
-      - icon: linkedin
-        href: https://www.linkedin.com/company/kornia/
-
-    left:
-        - text: "Tutorials"
-          file: index.qmd
-        - text: "Docs"
-          href: https://kornia.readthedocs.io
-        - text: "About"
-          href: https://kornia.readthedocs.io/en/latest/get-started/introduction.html
-        - text: "Projects"
-          menu:
-            - text: Kornia
-              href: "https://github.com/kornia/kornia"
-            - text: Limbus
-              href: "https://github.com/kornia/limbus"
-            - text: Kornia-rs
-              href: "https://github.com/kornia/kornia-rs"
-
+        href: https://github.com/kornia
+        aria-label: "Kornia on GitHub"
 
   page-footer:
+    left: "© 2026 kornia.org — Computer vision for robotics & spatial AI"
     center:
-      - text: Copyright © 2026 Kornia. All Rights Reserved.
+      - text: "Home"
+        href: "https://www.kornia.org/"
+      - text: "Playground"
+        href: "https://www.kornia.org/playground/"
+      - text: "Blog"
+        href: "https://www.kornia.org/blog/"
+      - text: "News"
+        href: "https://www.kornia.org/news/"
+      - text: "Sponsor"
+        href: "https://www.kornia.org/sponsor/"
     right:
-      - icon: question-circle-fill
-        href: https://github.com/kornia/kornia/discussions
-      - icon: lightbulb-fill
-        href: https://github.com/kornia/kornia/
-      - icon: twitter
-        href: https://twitter.com/kornia_foss
+      - icon: github
+        href: https://github.com/kornia
+        aria-label: "GitHub"
+      - icon: twitter-x
+        href: https://x.com/kornia_foss
+        aria-label: "X"
       - icon: linkedin
         href: https://www.linkedin.com/company/kornia/
+        aria-label: "LinkedIn"
 
 format:
   html:
+    include-in-header: tutorials/_static/theme-sync.html
     link-external-newwindow: false
     link-external-icon: false
     number-sections: false
     fig-responsive: true
     toc: true
-    toc-depth: 5
-    mainfont: "Open Sans, sans-serif"
-    fontsize: 18px
+    toc-depth: 4
+    mainfont: "Space Grotesk, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    monofont: "JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontsize: 16px
     grid:
-        body-width: 1350px
-        margin-width: 380px
+      body-width: 1200px
+      margin-width: 300px
+    respect-user-color-scheme: false
     theme:
-      light:
-        - sandstone
-        - tutorials/_static/css/styles_light.scss
       dark:
-        - sandstone
+        - darkly
         - tutorials/_static/css/styles_dark.scss
+      light:
+        - cosmo
+        - tutorials/_static/css/styles_light.scss
 
     # Code
     code-copy: hover
-    highlight-style: monokai
+    highlight-style: github-dark
     code-link: true
     code-overflow: scroll

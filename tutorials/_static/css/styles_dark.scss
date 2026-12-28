@@ -134,6 +134,25 @@ div.sourceCode code {
   font-size: 0.88rem;
 }
 
+.cell-output-stdout pre,
+.cell-output-stderr pre {
+  background: var(--k-surface);
+  color: var(--k-text-secondary);
+  border: 1px solid var(--k-border-light);
+  border-radius: 4px;
+  padding: 0.75rem 1rem;
+  font-size: 0.84rem;
+}
+
+.cell-output-display img,
+.cell-output-display video {
+  max-width: 100%;
+  height: auto;
+  border-radius: 4px;
+  border: 1px solid var(--k-border);
+  background: #ffffff;
+}
+
 p code,
 li code,
 td code {

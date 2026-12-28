@@ -1,10 +1,13 @@
 imageio
 IProgress
 kornia
-kornia-rs>=0.1.14
+kornia-rs>=0.2.0
 kornia_moons>=0.2.9
 matplotlib
 numpy
+onnx
+onnxruntime
+onnxscript
 opencv-python
 pandas
 py7zr

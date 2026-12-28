@@ -20,6 +20,9 @@ listing:
     - nbs/visual_prompter.ipynb
     - nbs/total_variation_denoising.ipynb
     - nbs/ray_vlm_pipeline.ipynb
+    - nbs/kornia_rs_python_rust.ipynb
+    - nbs/export_deploy_onnx.ipynb
+    - nbs/camera_geometry_pnp.ipynb
     - nbs/line_detection_and_matching_sold2.ipynb
     - nbs/descriptors_matching.ipynb
     - nbs/extract_combine_patches.ipynb
@@ -122,6 +125,36 @@ Start here for multi-step workflows that go beyond single operators: image match
       <span class="kt-card__meta">Sai Vinay Bhoomireddy</span>
     </div>
   </a>
+
+  <a class="kt-card" href="nbs/kornia_rs_python_rust.html">
+    <img class="kt-card__img" src="tutorials/assets/kornia_rs_python_rust.png" alt="Fast image I/O and processing with kornia-rs preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">image-processing · kornia-rs</span>
+      <h3 class="kt-card__title">Fast image I/O and processing with kornia-rs</h3>
+      <p class="kt-card__desc">Decode JPEGs, run SIMD-accelerated Rust ops and SIFT from Python, pass tensors zero-copy to PyTorch via DLPack, and see the native Rust equivalent.</p>
+      <span class="kt-card__meta">The Kornia team</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/export_deploy_onnx.html">
+    <img class="kt-card__img" src="tutorials/assets/export_deploy_onnx.png" alt="Export and run Kornia pipelines with ONNX and torch.compile preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">deployment · kornia</span>
+      <h3 class="kt-card__title">Export and run pipelines with ONNX &amp; torch.compile</h3>
+      <p class="kt-card__desc">Compile a Kornia pipeline graph-break-free with torch.compile, export to ONNX with dynamic shapes, run in ONNX Runtime, and chain graphs with ONNXSequential.</p>
+      <span class="kt-card__meta">The Kornia team</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/camera_geometry_pnp.html">
+    <img class="kt-card__img" src="tutorials/assets/camera_geometry_pnp.png" alt="Camera models, 3D projection, and PnP pose estimation preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">geometry · differentiable · kornia</span>
+      <h3 class="kt-card__title">Camera models, 3D projection &amp; PnP pose</h3>
+      <p class="kt-card__desc">Project and unproject 3D landmarks with PinholeCamera, solve PnP with solve_pnp_dlt, and refine camera pose via differentiable reprojection optimization.</p>
+      <span class="kt-card__meta">The Kornia team</span>
+    </div>
+  </a>
 </div>
 ```
 
@@ -207,7 +240,7 @@ Focused workflows for specific vision tasks, geometric edge cases, and sensor fo
 </div>
 ```
 
-## All 18 maintained guides
+## All 21 maintained guides
 
 Filter the maintained collection by topic or stack. Single-operator demos live interactively in the [Kornia Playground](https://www.kornia.org/playground/).
 

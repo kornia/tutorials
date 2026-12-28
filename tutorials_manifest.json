@@ -99,8 +99,8 @@
     {
       "slug": "hello_world_tutorial",
       "kind": "retired",
-      "target": "https://kornia.readthedocs.io/en/latest/get-started/introduction.html",
-      "target_label": "Kornia Quick Start documentation",
+      "target": "https://kornia.readthedocs.io/en/latest/get-started/conventions.html#image-tensors",
+      "target_label": "Kornia Image Tensors & Conventions",
       "original_title": "Hello world: Planet Kornia",
       "authors": ["Edgar Riba"]
     },

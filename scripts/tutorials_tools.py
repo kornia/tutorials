@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -125,6 +126,11 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
     # 1. Verify active HTML guides exist and are real Quarto pages (not redirects/stubs)
     with_out = 0
     with_display = 0
+    kornia_warnings: list[str] = []
+    warn_re = re.compile(
+        r"(?:DeprecationWarning|FutureWarning|BoxFrameWarning|UserWarning):[^\n<]*(?:kornia|bbox|image_to_tensor|tensor_to_image|draw_rectangle)[^\n<]*",
+        re.I,
+    )
     for slug in active_slugs:
         p = nbs_out / f"{slug}.html"
         if not p.exists():
@@ -137,6 +143,11 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
             with_out += 1
         if "cell-output-display" in txt:
             with_display += 1
+        if check_outputs:
+            for stderr_blk in re.findall(r'<div class="cell-output cell-output-stderr">(.*?)</div>', txt, re.S):
+                plain = html.unescape(re.sub(r"<[^>]+>", "", stderr_blk))
+                for m in warn_re.finditer(plain):
+                    kornia_warnings.append(f"{slug}: {m.group(0).strip()}")
 
     if check_outputs:
         if with_out != len(active_slugs):
@@ -144,6 +155,16 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
         im_txt = (nbs_out / "image_matching.html").read_text(encoding="utf-8")
         if "cell-output-display" not in im_txt:
             errors.append("image_matching.html is missing cell-output-display visual outputs")
+        if kornia_warnings:
+            print(f"Kornia warnings detected in executed tutorial outputs ({len(kornia_warnings)}):")
+            for w in kornia_warnings[:25]:
+                print(f"  WARNING: {w}")
+            # Fail on Kornia deprecation / BoxFrame warnings so noisy diagnostics don't regress
+            fatal_warns = [w for w in kornia_warnings if "DeprecationWarning" in w or "BoxFrameWarning" in w]
+            if fatal_warns:
+                errors.append(
+                    f"Found {len(fatal_warns)} Kornia DeprecationWarning/BoxFrameWarning message(s) in executed outputs"
+                )
 
     # 2. Verify retired/merged HTML redirects point to exact targets and were NOT overwritten by stubs
     for item in m["redirects"] + m["retired_aliases"]:

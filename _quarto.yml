@@ -48,6 +48,7 @@ website:
     pinned: true
     search: true
     title: "kornia.org"
+    logo-href: "https://www.kornia.org/"
     left:
       - text: "Experiment"
         menu:
@@ -85,6 +86,8 @@ website:
             href: "https://www.kornia.org/bubbaloop/"
           - text: "Tutorials"
             file: index.qmd
+      - text: "Tutorials"
+        file: index.qmd
       - text: "Blog"
         href: "https://www.kornia.org/blog/"
       - text: "News"

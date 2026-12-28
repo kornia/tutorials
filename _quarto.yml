@@ -85,10 +85,10 @@ website:
             href: "https://www.kornia.org/bubbaloop/"
           - text: "Tutorials"
             file: index.qmd
-          - text: "Blog"
-            href: "https://www.kornia.org/blog/"
-          - text: "News"
-            href: "https://www.kornia.org/news/"
+      - text: "Blog"
+        href: "https://www.kornia.org/blog/"
+      - text: "News"
+        href: "https://www.kornia.org/news/"
       - text: "Support"
         menu:
           - text: "Sponsor Kornia"

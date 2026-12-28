@@ -1,0 +1,27 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+// Sync theme preference bidirectionally with kornia.org (localStorage key: "kornia-theme").
+// Quarto always binds "default" to data-mode="light" and "alternate" to data-mode="dark".
+// When no explicit choice is stored, default to dark ("alternate") to match kornia.org's theme.js.
+(function () {
+  var KORNIA_KEY = "kornia-theme";
+  var QUARTO_KEY = "quarto-color-scheme";
+  try {
+    var korniaTheme = localStorage.getItem(KORNIA_KEY);
+    localStorage.setItem(QUARTO_KEY, korniaTheme === "light" ? "default" : "alternate");
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    function syncBack() {
+      try {
+        var isDark = document.body.classList.contains("quarto-dark");
+        localStorage.setItem(KORNIA_KEY, isDark ? "dark" : "light");
+      } catch (e) {}
+    }
+    var obs = new MutationObserver(function () { syncBack(); });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>

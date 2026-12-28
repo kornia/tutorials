@@ -1,18 +1,210 @@
 ---
 title: "Tutorials"
+subtitle: "Reproducible end-to-end workflows for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab."
 page-layout: full
 title-block-banner: true
+toc: false
 listing:
+  id: full-catalog
   type: default
   categories: true
   sort-ui: true
   filter-ui: true
-  fields: [image, date, title, author, categories, description, file-modified]
+  fields: [image, date, title, author, categories, description]
   image-placeholder: "tutorials/assets/kornia.png"
   contents:
     - nbs/
-    - tutorials/
   sort:
     - "date desc"
-    - "title desc"
+    - "title asc"
 ---
+
+```{=html}
+<div class="kt-banner">
+  <p><strong>Just want to test a single operator or model?</strong> Try 150+ image operators, 9 pretrained models, and ONNX pipeline export live in your browser before opening a notebook.</p>
+  <div class="kt-banner-actions">
+    <a class="kt-btn kt-btn-primary" href="https://www.kornia.org/playground/">Open Playground &rarr;</a>
+    <a class="kt-btn kt-btn-secondary" href="https://kornia.readthedocs.io">API Reference</a>
+    <a class="kt-btn kt-btn-secondary" href="https://www.kornia.org/blog/">Blog</a>
+  </div>
+</div>
+```
+
+## Featured runnable guides
+
+Start here for multi-step workflows that go beyond single operators: differentiable optimization, joint label augmentation, image matching, prompting, and Rust streaming pipelines.
+
+```{=html}
+<div class="kt-grid">
+  <a class="kt-card" href="nbs/image_matching.html">
+    <img class="kt-card__img" src="tutorials/assets/image_matching.png" alt="Match two images preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">matching · kornia</span>
+      <h3 class="kt-card__title">Match two images</h3>
+      <p class="kt-card__desc">Find correspondences and verify inliers with LoFTR, plus sparse alternatives (LightGlue, DISK, KeyNet-AdaLAM) and links to matching benchmarks.</p>
+      <span class="kt-card__meta">Dmytro Mishkin</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/image_registration.html">
+    <img class="kt-card__img" src="tutorials/assets/image_registration.png" alt="Align two images preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">differentiable · kornia</span>
+      <h3 class="kt-card__title">Align two images</h3>
+      <p class="kt-card__desc">Register overlapping images on GPU by direct gradient optimization with ImageRegistrator and PyTorch autograd.</p>
+      <span class="kt-card__meta">Dmytro Mishkin</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/image_stitching.html">
+    <img class="kt-card__img" src="tutorials/assets/image_stitching.png" alt="Stitch a panorama preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">matching · kornia</span>
+      <h3 class="kt-card__title">Stitch a panorama</h3>
+      <p class="kt-card__desc">Combine feature matching, homography warping, and blending into a panorama using ImageStitcher and LoFTR.</p>
+      <span class="kt-card__meta">Edgar Riba</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/data_augmentation_sequential.html">
+    <img class="kt-card__img" src="tutorials/assets/data_augmentation_sequential.png" alt="Transform images and labels together preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">augmentation · kornia</span>
+      <h3 class="kt-card__title">Transform images and labels together</h3>
+      <p class="kt-card__desc">Apply synchronized GPU augmentations and inverse transforms across images, masks, bounding boxes, and keypoints with AugmentationSequential.</p>
+      <span class="kt-card__meta">Jian Shi</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/visual_prompter.html">
+    <img class="kt-card__img" src="tutorials/assets/visual_prompter.png" alt="Segment an object with prompts preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">segmentation · kornia</span>
+      <h3 class="kt-card__title">Segment an object with prompts</h3>
+      <p class="kt-card__desc">Run repeated point, box, and mask queries on an image using Kornia's VisualPrompter API with Segment Anything (SAM).</p>
+      <span class="kt-card__meta">João G. Atkinson</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/total_variation_denoising.html">
+    <img class="kt-card__img" src="tutorials/assets/total_variation_denoising.png" alt="Denoise an image by optimizing pixels preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">differentiable · kornia</span>
+      <h3 class="kt-card__title">Denoise an image by optimizing pixels</h3>
+      <p class="kt-card__desc">Optimize pixel values directly against the differentiable total_variation loss to remove noise while controlling edge preservation.</p>
+      <span class="kt-card__meta">Edgar Riba</span>
+    </div>
+  </a>
+
+  <a class="kt-card" href="nbs/ray_vlm_pipeline.html">
+    <img class="kt-card__img" src="tutorials/assets/ray_vlm_pipeline.png" alt="Stream images for a vision-language model preview" loading="lazy">
+    <div class="kt-card__body">
+      <span class="kt-card__tag">data-loading · kornia-rs</span>
+      <h3 class="kt-card__title">Stream images for a vision-language model</h3>
+      <p class="kt-card__desc">Build a lazy, high-throughput VLM data pipeline combining Ray Data streaming with Rust image decoding and resizing in kornia-rs.</p>
+      <span class="kt-card__meta">Sai Vinay Bhoomireddy</span>
+    </div>
+  </a>
+</div>
+```
+
+## Specialist recipes by topic
+
+Focused workflows for specific vision tasks, geometric edge cases, and sensor formats.
+
+```{=html}
+<div class="kt-recipes">
+  <div class="kt-recipe-group">
+    <h3>Matching</h3>
+    <ul class="kt-recipe-list">
+      <li>
+        <a href="nbs/line_detection_and_matching_sold2.html">Match line segments (SOLD2)</a>
+        <p>Detect and match structured line segments with occlusion-aware descriptors.</p>
+      </li>
+      <li>
+        <a href="nbs/descriptors_matching.html">Interoperate with OpenCV keypoints</a>
+        <p>Pair OpenCV detectors with Kornia local descriptors and matchers.</p>
+      </li>
+      <li>
+        <a href="nbs/image_matching_lightglue.html">Sparse matching with LightGlue + DISK</a>
+        <p>Learned sparse matching alternative alongside <a href="nbs/image_matching_disk.html">DISK</a> and <a href="nbs/image_matching_adalam.html">KeyNet-AdaLAM</a>.</p>
+      </li>
+    </ul>
+  </div>
+
+  <div class="kt-recipe-group">
+    <h3>Geometry</h3>
+    <ul class="kt-recipe-list">
+      <li>
+        <a href="nbs/extract_combine_patches.html">Tile and reconstruct an image</a>
+        <p>Extract and recombine tensor patches with boundary padding; see also <a href="nbs/geometry_generate_patch.html">geometric patch sampling</a>.</p>
+      </li>
+      <li>
+        <a href="nbs/geometric_transforms.html">Warp an image and its points</a>
+        <p>Keep batched images and 2D coordinates consistent across geometric warps.</p>
+      </li>
+      <li>
+        <a href="nbs/homography.html">Optimize a homography directly</a>
+        <p>Manual autograd optimization loop for direct homography estimation.</p>
+      </li>
+    </ul>
+  </div>
+
+  <div class="kt-recipe-group">
+    <h3>Image processing</h3>
+    <ul class="kt-recipe-list">
+      <li>
+        <a href="nbs/aliased_and_not_aliased_patch_extraction.html">Avoid aliasing in resampling &amp; features</a>
+        <p>See how anti-aliased <a href="nbs/resize_antialias.html">resizing</a> and patch extraction prevent descriptor degradation.</p>
+      </li>
+      <li>
+        <a href="nbs/image_histogram.html">Improve contrast (Lab vs RGB)</a>
+        <p>Compare equalizing lightness against independent RGB channel equalization.</p>
+      </li>
+      <li>
+        <a href="nbs/zca_whitening.html">Whiten a batch (ZCA)</a>
+        <p>Differentiable ZCA whitening on image datasets.</p>
+      </li>
+    </ul>
+  </div>
+
+  <div class="kt-recipe-group">
+    <h3>Detection &amp; Augmentation</h3>
+    <ul class="kt-recipe-list">
+      <li>
+        <a href="nbs/face_detection.html">Blur detected faces</a>
+        <p>Detect face bounding boxes and apply localized blurring only over face regions.</p>
+      </li>
+      <li>
+        <a href="nbs/adaptive_discriminator_augmentation_preset.html">Train a GAN with limited data (ADA)</a>
+        <p>Use AdaptiveDiscriminatorAugmentation inside a GAN training loop.</p>
+      </li>
+      <li>
+        <a href="nbs/data_augmentation_mosaic.html">Mix images &amp; boxes with Mosaic</a>
+        <p>Combine four images and transform bounding boxes across seams.</p>
+      </li>
+    </ul>
+  </div>
+
+  <div class="kt-recipe-group">
+    <h3>Image I/O &amp; Sensor Formats</h3>
+    <ul class="kt-recipe-list">
+      <li>
+        <a href="nbs/color_raw_to_rgb.html">Decode Bayer RAW to RGB</a>
+        <p>Load raw camera sensor data and demosaic CFA patterns on GPU tensors.</p>
+      </li>
+      <li>
+        <a href="nbs/color_yuv420_to_rgb.html">Read YUV420 video to RGB</a>
+        <p>Decode YUV420 planar video frames into PyTorch tensors for Kornia pipelines.</p>
+      </li>
+    </ul>
+  </div>
+</div>
+```
+
+## All notebooks
+
+Filter the full catalog by topic or stack. Single-operator notebooks are also available interactively in the [Kornia Playground](https://www.kornia.org/playground/).
+
+::: {#full-catalog}
+:::

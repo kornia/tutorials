@@ -1,18 +1,20 @@
 SOURCEDIR     = nbs
 DSTDIR = _nbs
-.PHONY: purge generate execute sphinx build setup check-deps
+ACTIVE_NBS    = $(shell python3 scripts/tutorials_tools.py list-active)
+.PHONY: purge generate execute sphinx build setup check-deps preview render
 
 purge:
 	@echo "\nRemoving all files that are not notebooks on '$(SOURCEDIR)'...\n"
 	find $(SOURCEDIR) -type f ! -name "*.ipynb" -delete
 
 generate:
-	@echo "\n\nGenerating all tutorials notebooks to '$(SOURCEDIR)'...\n"
-	jupyter nbconvert $(SOURCEDIR)/**.ipynb --to notebook --output-dir $(DSTDIR)
+	@echo "\n\nGenerating active tutorials notebooks to '$(DSTDIR)'...\n"
+	rm -rf $(DSTDIR)
+	jupyter nbconvert $(ACTIVE_NBS) --to notebook --output-dir $(DSTDIR)
 
 execute:
-	@echo "\n\nExecuting all tutorials notebooks under '$(DSTDIR)'...\n"
-	jupyter nbconvert $(DSTDIR)/**.ipynb --execute --inplace
+	@echo "\n\nExecuting active tutorials notebooks under '$(DSTDIR)'...\n"
+	jupyter nbconvert $(DSTDIR)/*.ipynb --execute --inplace
 
 build: purge generate render
 
@@ -29,6 +31,8 @@ preview:
 
 render:
 	quarto render .
+	python3 scripts/tutorials_tools.py write-redirects _site
+	python3 scripts/tutorials_tools.py verify _site
 
 check-deps:
 	@which python

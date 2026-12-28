@@ -3,7 +3,24 @@ project:
   type: website
   render:
     - "index.qmd"
-    - "nbs/*.ipynb"
+    - "nbs/image_matching.ipynb"
+    - "nbs/image_registration.ipynb"
+    - "nbs/image_stitching.ipynb"
+    - "nbs/data_augmentation_sequential.ipynb"
+    - "nbs/visual_prompter.ipynb"
+    - "nbs/total_variation_denoising.ipynb"
+    - "nbs/ray_vlm_pipeline.ipynb"
+    - "nbs/line_detection_and_matching_sold2.ipynb"
+    - "nbs/descriptors_matching.ipynb"
+    - "nbs/extract_combine_patches.ipynb"
+    - "nbs/geometric_transforms.ipynb"
+    - "nbs/face_detection.ipynb"
+    - "nbs/image_histogram.ipynb"
+    - "nbs/aliased_and_not_aliased_patch_extraction.ipynb"
+    - "nbs/zca_whitening.ipynb"
+    - "nbs/adaptive_discriminator_augmentation_preset.ipynb"
+    - "nbs/color_raw_to_rgb.ipynb"
+    - "nbs/color_yuv420_to_rgb.ipynb"
 
 website:
   title: "kornia.org"

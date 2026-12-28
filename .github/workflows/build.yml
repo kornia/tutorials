@@ -92,19 +92,11 @@ jobs:
         to: html
         path: ./tutorials-repo/
 
-    - name: Verify rendered outputs
+    - name: Write redirects and verify all 45 paths and outputs
       working-directory: ./tutorials-repo/
       run: |
-        python3 - <<'EOF'
-        from pathlib import Path
-        site = Path("_site")
-        nbs = sorted(Path("nbs").glob("*.ipynb"))
-        with_out = sum(1 for p in nbs if "cell-output" in (site / "nbs" / f"{p.stem}.html").read_text(encoding="utf-8"))
-        with_display = sum(1 for p in nbs if "cell-output-display" in (site / "nbs" / f"{p.stem}.html").read_text(encoding="utf-8"))
-        print(f"Rendered {len(nbs)} notebooks: {with_out} with cell outputs, {with_display} with visual/display outputs.")
-        assert with_out == len(nbs), f"Expected all {len(nbs)} notebooks to contain cell outputs, got {with_out}"
-        assert "cell-output-display" in (site / "nbs" / "image_matching.html").read_text(encoding="utf-8"), "image_matching.html missing visual output"
-        EOF
+        python3 scripts/tutorials_tools.py write-redirects _site
+        python3 scripts/tutorials_tools.py verify _site --check-outputs
 
     - name: Upload rendered site
       uses: actions/upload-artifact@v4

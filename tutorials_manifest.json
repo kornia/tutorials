@@ -1,0 +1,207 @@
+{
+  "original_commit": "02059cc",
+  "active": [
+    { "slug": "image_matching", "tier": "featured", "aliases": [] },
+    { "slug": "image_registration", "tier": "featured", "aliases": [] },
+    { "slug": "image_stitching", "tier": "featured", "aliases": [] },
+    { "slug": "data_augmentation_sequential", "tier": "featured", "aliases": ["image_points_transforms"] },
+    { "slug": "visual_prompter", "tier": "featured", "aliases": [] },
+    { "slug": "total_variation_denoising", "tier": "featured", "aliases": [] },
+    { "slug": "ray_vlm_pipeline", "tier": "featured", "aliases": [] },
+    { "slug": "line_detection_and_matching_sold2", "tier": "specialist", "aliases": [] },
+    { "slug": "descriptors_matching", "tier": "specialist", "aliases": [] },
+    { "slug": "extract_combine_patches", "tier": "specialist", "aliases": [] },
+    { "slug": "geometric_transforms", "tier": "specialist", "aliases": ["rotate_affine", "warp_perspective"] },
+    { "slug": "face_detection", "tier": "specialist", "aliases": [] },
+    { "slug": "image_histogram", "tier": "specialist", "aliases": [] },
+    { "slug": "aliased_and_not_aliased_patch_extraction", "tier": "specialist", "aliases": [] },
+    { "slug": "zca_whitening", "tier": "specialist", "aliases": [] },
+    { "slug": "adaptive_discriminator_augmentation_preset", "tier": "specialist", "aliases": [] },
+    { "slug": "color_raw_to_rgb", "tier": "specialist", "aliases": [] },
+    { "slug": "color_yuv420_to_rgb", "tier": "specialist", "aliases": [] }
+  ],
+  "redirects": [
+    {
+      "slug": "image_matching_lightglue",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/image_matching.html",
+      "target_label": "Match two images (LoFTR, XFeat, DISK + LightGlue)",
+      "original_title": "Image matching example with LightGlue and DISK",
+      "authors": ["Dmytro Mishkin"]
+    },
+    {
+      "slug": "image_matching_disk",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/image_matching.html",
+      "target_label": "Match two images (LoFTR, XFeat, DISK + LightGlue)",
+      "original_title": "Image matching example with DISK local features",
+      "authors": ["Dmytro Mishkin"]
+    },
+    {
+      "slug": "image_matching_adalam",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/image_matching.html",
+      "target_label": "Match two images (LoFTR, XFeat, DISK + LightGlue)",
+      "original_title": "Image matching example with KeyNet-AdaLAM",
+      "authors": ["Dmytro Mishkin"]
+    },
+    {
+      "slug": "homography",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/image_registration.html",
+      "target_label": "Align two images (ImageRegistrator & direct homography optimization)",
+      "original_title": "Image Alignment by Homography Optimization",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "data_augmentation_segmentation",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html",
+      "target_label": "Transform images and labels together (AugmentationSequential)",
+      "original_title": "Data Augmentation Semantic Segmentation",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "data_augmentation_mosaic",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html",
+      "target_label": "Transform images and labels together (AugmentationSequential & RandomMosaic)",
+      "original_title": "Random Mosaic Augmentation",
+      "authors": ["Jian Shi"]
+    },
+    {
+      "slug": "data_patch_sequential",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html",
+      "target_label": "Transform images and labels together (AugmentationSequential & PatchSequential)",
+      "original_title": "Patch Sequential",
+      "authors": ["Jian Shi"]
+    },
+    {
+      "slug": "geometry_generate_patch",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/extract_combine_patches.html",
+      "target_label": "Tile and reconstruct an image (grid tiling & geometric patch sampling)",
+      "original_title": "Image patch generation",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "resize_antialias",
+      "kind": "merged",
+      "target": "https://www.kornia.org/tutorials/nbs/aliased_and_not_aliased_patch_extraction.html",
+      "target_label": "Avoid aliasing in resampling and local features",
+      "original_title": "Resize anti-alias",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "hello_world_tutorial",
+      "kind": "retired",
+      "target": "https://kornia.readthedocs.io/en/latest/get-started/introduction.html",
+      "target_label": "Kornia Quick Start documentation",
+      "original_title": "Hello world: Planet Kornia",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "filtering_operators",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/filters-gaussian_blur2d/",
+      "target_label": "Interactive Filters in Kornia Playground",
+      "original_title": "Filtering Operators",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "filtering_edges",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/filters-sobel/",
+      "target_label": "Interactive Edge Detection in Kornia Playground",
+      "original_title": "Edge Detection",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "morphology_101",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/morphology-dilation/",
+      "target_label": "Interactive Morphological Operators in Kornia Playground",
+      "original_title": "Introduction to Morphological Operators",
+      "authors": ["Juclique"]
+    },
+    {
+      "slug": "color_conversions",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/color-rgb_to_hsv/",
+      "target_label": "Interactive Color Conversions in Kornia Playground",
+      "original_title": "Color space conversion",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "image_enhancement",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/enhance-adjust_brightness/",
+      "target_label": "Interactive Image Enhancement in Kornia Playground",
+      "original_title": "Image Enhancement",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "data_augmentation_2d",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/augmentation-RandomAffine/",
+      "target_label": "Interactive 2D Augmentations in Kornia Playground",
+      "original_title": "Data Augmentation 2D",
+      "authors": ["João Gustavo A. Amorim"]
+    },
+    {
+      "slug": "connected_components",
+      "kind": "retired",
+      "target": "https://www.kornia.org/playground/ops/contrib-connected_components/",
+      "target_label": "Interactive Connected Components in Kornia Playground",
+      "original_title": "Connected Components Algorithm",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "fit_line",
+      "kind": "retired",
+      "target": "https://kornia.readthedocs.io/en/latest/geometry.line.html#kornia.geometry.line.fit_line",
+      "target_label": "kornia.geometry.line.fit_line documentation",
+      "original_title": "Fit line tutorial",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "fit_plane",
+      "kind": "retired",
+      "target": "https://kornia.readthedocs.io/en/latest/geometry.line.html#kornia.geometry.plane.fit_plane",
+      "target_label": "kornia.geometry.plane.fit_plane documentation",
+      "original_title": "Fit plane tutorial",
+      "authors": ["Edgar Riba"]
+    },
+    {
+      "slug": "data_augmentation_kornia_lightning",
+      "kind": "retired",
+      "target": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html",
+      "target_label": "Transform images and labels together (AugmentationSequential)",
+      "original_title": "Kornia and PyTorch Lightning GPU data augmentation",
+      "authors": ["Edgar Riba"]
+    }
+  ],
+  "retired_aliases": [
+    {
+      "slug": "canny",
+      "target": "https://www.kornia.org/playground/ops/filters-canny/",
+      "target_label": "Interactive Canny Edge Detector in Kornia Playground"
+    },
+    {
+      "slug": "gaussian_blur",
+      "target": "https://www.kornia.org/playground/ops/filters-gaussian_blur2d/",
+      "target_label": "Interactive Gaussian Blur in Kornia Playground"
+    },
+    {
+      "slug": "unsharp_mask",
+      "target": "https://www.kornia.org/playground/ops/filters-unsharp_mask/",
+      "target_label": "Interactive Unsharp Mask in Kornia Playground"
+    },
+    {
+      "slug": "data_augmentation_mosiac",
+      "target": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html",
+      "target_label": "Transform images and labels together (AugmentationSequential & RandomMosaic)"
+    }
+  ]
+}

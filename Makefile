@@ -32,6 +32,7 @@ preview:
 render:
 	quarto render .
 	python3 scripts/tutorials_tools.py write-redirects _site
+	python3 scripts/tutorials_tools.py enhance-seo _site
 	python3 scripts/tutorials_tools.py verify _site
 
 check-deps:

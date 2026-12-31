@@ -19,7 +19,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "tutorials_manifest.json"
+SITE_URL = "https://www.kornia.org/tutorials"
 REPO_URL = "https://github.com/kornia/tutorials"
+RAW_BASE = "https://raw.githubusercontent.com/kornia/tutorials/master"
 COLAB_BASE = "https://colab.sandbox.google.com/github/kornia/tutorials/blob"
 
 
@@ -112,6 +114,202 @@ def cmd_write_redirects(site_dir: Path) -> int:
     return 0
 
 
+def _extract_meta(text: str, name: str) -> str:
+    m = re.search(rf'<meta\s+name="{re.escape(name)}"\s+content="([^"]*)"', text, re.I)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def _extract_prop(text: str, prop: str) -> str:
+    m = re.search(rf'<meta\s+property="{re.escape(prop)}"\s+content="([^"]*)"', text, re.I)
+    return html.unescape(m.group(1)).strip() if m else ""
+
+
+def _extract_title(text: str) -> str:
+    m = re.search(r"<title>(.*?)</title>", text, re.S | re.I)
+    if not m:
+        return ""
+    raw = html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip()
+    return re.sub(r"\s*[–—-]\s*kornia\.org\s*$", "", raw).strip()
+
+
+def _upsert_head_tags(text: str, *, canonical: str, extra_head: str, json_ld: dict) -> str:
+    # Normalize or insert canonical URL
+    canon_tag = f'<link rel="canonical" href="{html.escape(canonical, quote=True)}">'
+    if re.search(r'<link\s+[^>]*rel="canonical"[^>]*>', text, re.I):
+        text = re.sub(r'<link\s+[^>]*rel="canonical"[^>]*>', canon_tag, text, count=1, flags=re.I)
+    else:
+        text = text.replace("</head>", f"{canon_tag}\n</head>", 1)
+
+    # Remove any previous injected SEO block so re-runs stay idempotent
+    text = re.sub(r"\n?<!-- kornia-seo:start -->.*?<!-- kornia-seo:end -->\n?", "\n", text, flags=re.S)
+    ld_json = json.dumps(json_ld, ensure_ascii=False, indent=2)
+    block = (
+        "<!-- kornia-seo:start -->\n"
+        f"{extra_head}"
+        '<script type="application/ld+json">\n'
+        f"{ld_json}\n"
+        "</script>\n"
+        "<!-- kornia-seo:end -->\n"
+    )
+    return text.replace("</head>", f"{block}</head>", 1)
+
+
+def cmd_enhance_seo(site_dir: Path) -> int:
+    m = load_manifest()
+    active = m["active"]
+    nbs_out = site_dir / "nbs"
+    guides: list[dict[str, str]] = []
+
+    for item in active:
+        slug = item["slug"]
+        tier = item.get("tier", "specialist")
+        p = nbs_out / f"{slug}.html"
+        if not p.exists():
+            continue
+        txt = p.read_text(encoding="utf-8")
+        title = _extract_title(txt) or slug.replace("_", " ").title()
+        desc = _extract_meta(txt, "description") or _extract_prop(txt, "og:description")
+        author_raw = _extract_meta(txt, "author") or "The Kornia team"
+        date_iso = _extract_meta(txt, "dcterms.date")
+        og_img = _extract_prop(txt, "og:image") or f"{SITE_URL}/tutorials/assets/{slug}.png"
+        url = f"{SITE_URL}/nbs/{slug}.html"
+        raw_nb = f"{RAW_BASE}/nbs/{slug}.ipynb"
+        colab_url = f"{COLAB_BASE}/master/nbs/{slug}.ipynb"
+
+        authors = [a.strip() for a in author_raw.split(",") if a.strip()]
+        author_ld: dict | list[dict] = (
+            [{"@type": "Person", "name": a} for a in authors]
+            if len(authors) > 1
+            else {"@type": "Organization" if "kornia" in author_raw.lower() else "Person", "name": authors[0] if authors else author_raw}
+        )
+        article_ld: dict = {
+            "@type": ["TechArticle", "LearningResource"],
+            "headline": title,
+            "name": title,
+            "description": desc,
+            "url": url,
+            "author": author_ld,
+            "publisher": {"@type": "Organization", "name": "Kornia", "url": "https://www.kornia.org/"},
+            "image": og_img,
+            "isPartOf": {"@type": "CollectionPage", "name": "Kornia Tutorials", "url": f"{SITE_URL}/"},
+            "codeRepository": REPO_URL,
+            "programmingLanguage": "Python",
+            "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+        }
+        if date_iso:
+            article_ld["datePublished"] = date_iso
+
+        json_ld = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": 1, "name": "Kornia", "item": "https://www.kornia.org/"},
+                        {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": f"{SITE_URL}/"},
+                        {"@type": "ListItem", "position": 3, "name": title, "item": url},
+                    ],
+                },
+                article_ld,
+            ],
+        }
+        extra = (
+            f'<link rel="alternate" type="application/x-ipynb+json" title="{html.escape(title, quote=True)} (.ipynb)" href="{html.escape(raw_nb, quote=True)}">\n'
+            f'<meta property="og:url" content="{html.escape(url, quote=True)}">\n'
+        )
+        p.write_text(_upsert_head_tags(txt, canonical=url, extra_head=extra, json_ld=json_ld), encoding="utf-8")
+        guides.append(
+            {
+                "slug": slug,
+                "tier": tier,
+                "title": title,
+                "description": desc,
+                "author": author_raw,
+                "url": url,
+                "raw_nb": raw_nb,
+                "colab": colab_url,
+            }
+        )
+
+    # Enhance tutorials index.html
+    index_path = site_dir / "index.html"
+    if index_path.exists():
+        itxt = index_path.read_text(encoding="utf-8")
+        idesc = (
+            _extract_meta(itxt, "description")
+            or _extract_prop(itxt, "og:description")
+            or "Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab."
+        )
+        extra_idx = ""
+        if not _extract_meta(itxt, "description"):
+            extra_idx += f'<meta name="description" content="{html.escape(idesc, quote=True)}">\n'
+        extra_idx += (
+            f'<meta property="og:url" content="{SITE_URL}/">\n'
+            f'<link rel="alternate" type="text/plain" title="Kornia Tutorials llms.txt" href="{SITE_URL}/llms.txt">\n'
+        )
+        idx_ld = {
+            "@context": "https://schema.org",
+            "@graph": [
+                {
+                    "@type": "BreadcrumbList",
+                    "itemListElement": [
+                        {"@type": "ListItem", "position": 1, "name": "Kornia", "item": "https://www.kornia.org/"},
+                        {"@type": "ListItem", "position": 2, "name": "Tutorials", "item": f"{SITE_URL}/"},
+                    ],
+                },
+                {
+                    "@type": "CollectionPage",
+                    "name": "Kornia Tutorials",
+                    "description": idesc,
+                    "url": f"{SITE_URL}/",
+                    "mainEntity": {
+                        "@type": "ItemList",
+                        "itemListElement": [
+                            {
+                                "@type": "ListItem",
+                                "position": i + 1,
+                                "name": g["title"],
+                                "url": g["url"],
+                            }
+                            for i, g in enumerate(guides)
+                        ],
+                    },
+                },
+            ],
+        }
+        index_path.write_text(
+            _upsert_head_tags(itxt, canonical=f"{SITE_URL}/", extra_head=extra_idx, json_ld=idx_ld),
+            encoding="utf-8",
+        )
+
+    # Generate _site/llms.txt
+    llms_lines = [
+        "# Kornia Tutorials",
+        "",
+        "> Reproducible end-to-end computer vision tutorials and runnable Jupyter notebooks for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.",
+        "",
+        f"- [Tutorials Index]({SITE_URL}/): Filterable catalog of {len(guides)} runnable guides",
+        "- [Kornia Site Index (llms.txt)](https://www.kornia.org/llms.txt): Full Kornia ecosystem index",
+        "- [Kornia API Docs (llms.txt)](https://kornia.readthedocs.io/en/latest/llms.txt): PyTorch API reference for agents",
+        f"- [Source Repository]({REPO_URL}): Jupyter notebooks and build scripts",
+        "",
+        "## Featured Runnable Guides",
+        "",
+    ]
+    for g in [x for x in guides if x["tier"] == "featured"]:
+        llms_lines.append(
+            f"- [{g['title']}]({g['url']}): {g['description']} ([.ipynb]({g['raw_nb']}) | [Colab]({g['colab']}))"
+        )
+    llms_lines += ["", "## Specialist Guides", ""]
+    for g in [x for x in guides if x["tier"] != "featured"]:
+        llms_lines.append(
+            f"- [{g['title']}]({g['url']}): {g['description']} ([.ipynb]({g['raw_nb']}) | [Colab]({g['colab']}))"
+        )
+    (site_dir / "llms.txt").write_text("\n".join(llms_lines) + "\n", encoding="utf-8")
+    print(f"Enhanced SEO/JSON-LD on {len(guides) + 1} pages and wrote {site_dir / 'llms.txt'}.")
+    return 0
+
+
 def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
     m = load_manifest()
     commit = m["original_commit"]
@@ -139,6 +337,10 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
         txt = p.read_text(encoding="utf-8")
         if 'http-equiv="refresh"' in txt or "This tutorial has moved to" in txt:
             errors.append(f"Active guide rendered as redirect: {p}")
+        if 'rel="canonical"' not in txt:
+            errors.append(f"Active guide missing canonical link: {p}")
+        if 'application/ld+json' not in txt:
+            errors.append(f"Active guide missing JSON-LD: {p}")
         if "cell-output" in txt:
             with_out += 1
         if "cell-output-display" in txt:
@@ -204,7 +406,21 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
             if req not in body:
                 errors.append(f"Stub notebook {nb_path} missing required text: {req!r}")
 
-    # 5. Verify _quarto.yml project.render matches active list exactly
+    # 5. Verify index.html SEO and llms.txt
+    idx_path = site_dir / "index.html"
+    if idx_path.exists():
+        itxt = idx_path.read_text(encoding="utf-8")
+        if 'rel="canonical"' not in itxt:
+            errors.append(f"Tutorials index missing canonical link: {idx_path}")
+        if not re.search(r'<meta\s+name="description"', itxt, re.I):
+            errors.append(f"Tutorials index missing meta description: {idx_path}")
+        if "application/ld+json" not in itxt:
+            errors.append(f"Tutorials index missing JSON-LD: {idx_path}")
+    llms_path = site_dir / "llms.txt"
+    if not llms_path.exists() or not llms_path.read_text(encoding="utf-8").strip():
+        errors.append(f"Missing or empty llms.txt: {llms_path}")
+
+    # 6. Verify _quarto.yml project.render matches active list exactly
     qy = (ROOT / "_quarto.yml").read_text(encoding="utf-8")
     for slug in active_slugs:
         if f"nbs/{slug}.ipynb" not in qy:
@@ -237,6 +453,8 @@ def main() -> int:
     sub.add_parser("write-stubs")
     p_red = sub.add_parser("write-redirects")
     p_red.add_argument("site_dir", type=Path)
+    p_seo = sub.add_parser("enhance-seo")
+    p_seo.add_argument("site_dir", type=Path)
     p_ver = sub.add_parser("verify")
     p_ver.add_argument("site_dir", type=Path)
     p_ver.add_argument("--check-outputs", action="store_true")
@@ -248,6 +466,8 @@ def main() -> int:
         return cmd_write_stubs()
     if args.cmd == "write-redirects":
         return cmd_write_redirects(args.site_dir)
+    if args.cmd == "enhance-seo":
+        return cmd_enhance_seo(args.site_dir)
     if args.cmd == "verify":
         return cmd_verify(args.site_dir, args.check_outputs)
     return 1

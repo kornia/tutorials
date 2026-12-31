@@ -92,10 +92,11 @@ jobs:
         to: html
         path: ./tutorials-repo/
 
-    - name: Write redirects and verify all manifest paths, outputs, and warnings
+    - name: Write redirects, enhance SEO, and verify all manifest paths, outputs, and warnings
       working-directory: ./tutorials-repo/
       run: |
         python3 scripts/tutorials_tools.py write-redirects _site
+        python3 scripts/tutorials_tools.py enhance-seo _site
         python3 scripts/tutorials_tools.py verify _site --check-outputs
 
     - name: Upload rendered site

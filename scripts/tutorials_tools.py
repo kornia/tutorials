@@ -15,6 +15,7 @@ import html
 import json
 import re
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -282,6 +283,11 @@ def cmd_enhance_seo(site_dir: Path) -> int:
             encoding="utf-8",
         )
 
+    # Quarto lists index.html, while the catalog and its canonical link use the directory URL.
+    sitemap = site_dir / "sitemap.xml"
+    xml = sitemap.read_text(encoding="utf-8")
+    sitemap.write_text(xml.replace(f"<loc>{SITE_URL}/index.html</loc>", f"<loc>{SITE_URL}/</loc>"), encoding="utf-8")
+
     # Generate _site/llms.txt
     llms_lines = [
         "# Kornia Tutorials",
@@ -321,6 +327,14 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
     retired_alias_slugs = [item["slug"] for item in m["retired_aliases"]]
     quarto_aliases = [(a, item["slug"]) for item in m["active"] for a in item.get("aliases", [])]
 
+    sitemap = site_dir / "sitemap.xml"
+    if not sitemap.exists():
+        errors.append("Missing tutorials sitemap")
+    else:
+        urls = [loc.text for loc in ET.parse(sitemap).iterfind(".//{*}loc")]
+        if urls.count(f"{SITE_URL}/") != 1 or f"{SITE_URL}/index.html" in urls:
+            errors.append(f"Expected a single canonical catalog URL in sitemap: {SITE_URL}/")
+
     # 1. Verify active HTML guides exist and are real Quarto pages (not redirects/stubs)
     with_out = 0
     with_display = 0
@@ -345,6 +359,9 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
             with_out += 1
         if "cell-output-display" in txt:
             with_display += 1
+        for tag in re.findall(r"<img\b[^>]*>", txt, re.I):
+            if "figure-html/" in tag and not re.search(r'\balt="[^"]*[^"\s][^"]*"', tag, re.I):
+                errors.append(f"Missing figure description in {slug}. Set fig-alt in the notebook cell metadata.")
         if check_outputs:
             for stderr_blk in re.findall(r'<div class="cell-output cell-output-stderr">(.*?)</div>', txt, re.S):
                 plain = html.unescape(re.sub(r"<[^>]+>", "", stderr_blk))

@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Dmytro Mishkin">
+<meta name="dcterms.date" content="2021-09-11">
+<meta name="description" content="Match image pairs with LoFTR, XFeat, and DISK + LightGlue, verify inliers with MAGSAC++, and choose a matcher using Kornia’s benchmark guide.">
+
+<title>Match two images – kornia.org</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../tutorials/_static/img/kornia_logo_favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-3914dc96a7ab8c4c828053ca89e1e9ca.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-82fe6230f2c364e2d8fcabbd9af121e7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script>
+// Sync theme preference bidirectionally with kornia.org (localStorage key: "kornia-theme").
+// Quarto always binds "default" to data-mode="light" and "alternate" to data-mode="dark".
+// When no explicit choice is stored, default to dark ("alternate") to match kornia.org's theme.js.
+(function () {
+  var KORNIA_KEY = "kornia-theme";
+  var QUARTO_KEY = "quarto-color-scheme";
+  try {
+    var korniaTheme = localStorage.getItem(KORNIA_KEY);
+    localStorage.setItem(QUARTO_KEY, korniaTheme === "light" ? "default" : "alternate");
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    function syncBack() {
+      try {
+        var isDark = document.body.classList.contains("quarto-dark");
+        localStorage.setItem(KORNIA_KEY, isDark ? "dark" : "light");
+      } catch (e) {}
+    }
+    var obs = new MutationObserver(function () { syncBack(); });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>
+
+
+<meta property="og:title" content="Match two images – kornia.org">
+<meta property="og:description" content="Match image pairs with LoFTR, XFeat, and DISK + LightGlue, verify inliers with MAGSAC++, and choose a matcher using Kornia’s benchmark guide.">
+<meta property="og:image" content="https://www.kornia.org/tutorials/tutorials/assets/image_matching.png">
+<meta property="og:site_name" content="kornia.org">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1606">
+<meta name="twitter:title" content="Match two images – kornia.org">
+<meta name="twitter:description" content="Match image pairs with LoFTR, XFeat, and DISK + LightGlue, verify inliers with MAGSAC++, and choose a matcher using Kornia’s benchmark guide.">
+<meta name="twitter:image" content="https://www.kornia.org/tutorials/tutorials/assets/image_matching.png">
+<meta name="twitter:site" content="@kornia_foss">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.kornia.org/tutorials/nbs/image_matching.html">
+<!-- kornia-seo:start -->
+<link rel="alternate" type="application/x-ipynb+json" title="Match two images (.ipynb)" href="https://raw.githubusercontent.com/kornia/tutorials/master/nbs/image_matching.ipynb">
+<meta property="og:url" content="https://www.kornia.org/tutorials/nbs/image_matching.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Kornia",
+          "item": "https://www.kornia.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tutorials",
+          "item": "https://www.kornia.org/tutorials/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Match two images",
+          "item": "https://www.kornia.org/tutorials/nbs/image_matching.html"
+        }
+      ]
+    },
+    {
+      "@type": [
+        "TechArticle",
+        "LearningResource"
+      ],
+      "headline": "Match two images",
+      "name": "Match two images",
+      "description": "Match image pairs with LoFTR, XFeat, and DISK + LightGlue, verify inliers with MAGSAC++, and choose a matcher using Kornia’s benchmark guide.",
+      "url": "https://www.kornia.org/tutorials/nbs/image_matching.html",
+      "author": {
+        "@type": "Person",
+        "name": "Dmytro Mishkin"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Kornia",
+        "url": "https://www.kornia.org/"
+      },
+      "image": "https://www.kornia.org/tutorials/tutorials/assets/image_matching.png",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "Kornia Tutorials",
+        "url": "https://www.kornia.org/tutorials/"
+      },
+      "codeRepository": "https://github.com/kornia/tutorials",
+      "programmingLanguage": "Python",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.kornia.org/tutorials/nbs/image_matching.html"
+      },
+      "datePublished": "2021-09-11"
+    }
+  ]
+}
+</script>
+<!-- kornia-seo:end -->
+</head>
+
+<body class="nav-fixed quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="https://www.kornia.org/">
+    <span class="navbar-title">kornia.org</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-experiment" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Experiment</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-experiment">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/">
+ <span class="dropdown-text">Vision operators</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/models/object-detection-rtdetr/">
+ <span class="dropdown-text">Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/pipelines/">
+ <span class="dropdown-text">Pipelines</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/robot/">
+ <span class="dropdown-text">Robot simulator</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-projects" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Projects</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-projects">    
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia">
+ <span class="dropdown-text">kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia-rs">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/bubbaloop">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/slam/">
+ <span class="dropdown-text">kornia-slam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/vision-rt">
+ <span class="dropdown-text">vision-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/sensor-rt">
+ <span class="dropdown-text">sensor-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/projects/">
+ <span class="dropdown-text">All projects →</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-docs" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Docs</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-docs">    
+        <li>
+    <a class="dropdown-item" href="https://kornia.readthedocs.io">
+ <span class="dropdown-text">Kornia (PyTorch)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://docs.rs/kornia-imgproc">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/bubbaloop/">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../index.html">
+ <span class="dropdown-text">Tutorials</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Tutorials</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/"> 
+<span class="menu-text">News</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-support" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Support</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-support">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/sponsor/">
+ <span class="dropdown-text">Sponsor Kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/community/">
+ <span class="dropdown-text">Community</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://discord.gg/HfnywwpBnD">
+ <span class="dropdown-text">Discord</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/discussions">
+ <span class="dropdown-text">GitHub Discussions</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/issues/new/choose">
+ <span class="dropdown-text">Report a bug</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia"> <i class="bi bi-github" role="img" aria-label="Kornia on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#dense-matching-with-loftr" id="toc-dense-matching-with-loftr" class="nav-link active" data-scroll-target="#dense-matching-with-loftr">Dense matching with LoFTR</a></li>
+  <li><a href="#loftr-indoor" id="toc-loftr-indoor" class="nav-link" data-scroll-target="#loftr-indoor">LoFTR Indoor</a></li>
+  <li><a href="#fast-sparse-matching-with-xfeat" id="toc-fast-sparse-matching-with-xfeat" class="nav-link" data-scroll-target="#fast-sparse-matching-with-xfeat">Fast sparse matching with XFeat</a></li>
+  <li><a href="#learned-sparse-matching-with-disk-and-lightglue" id="toc-learned-sparse-matching-with-disk-and-lightglue" class="nav-link" data-scroll-target="#learned-sparse-matching-with-disk-and-lightglue">Learned sparse matching with DISK and LightGlue</a></li>
+  <li><a href="#choosing-a-matcher" id="toc-choosing-a-matcher" class="nav-link" data-scroll-target="#choosing-a-matcher">Choosing a matcher</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.dev/kornia/tutorials/blob/master/nbs/image_matching.ipynb" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/kornia/tutorials/blob/master/nbs/image_matching.ipynb" class="toc-action"><i class="bi empty"></i>View source</a></li><li><a href="https://github.com/kornia/tutorials/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Match two images</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">matching</div>
+    <div class="quarto-category">kornia</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Match image pairs with LoFTR, XFeat, and DISK + LightGlue, verify inliers with MAGSAC++, and choose a matcher using Kornia’s benchmark guide.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Dmytro Mishkin </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">September 11, 2021</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><a href="https://colab.research.google.com/github/kornia/tutorials/blob/master/nbs/image_matching.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in google colab"></a></p>
+<p>First, we will install everything needed:</p>
+<ul>
+<li>fresh version of <a href="https://github.com/kornia/kornia">kornia</a> for <a href="https://zju3dv.github.io/loftr/">LoFTR</a></li>
+<li>fresh version of OpenCV for MAGSAC++ geometry estimation</li>
+<li><a href="https://ducha-aiki.github.io/kornia_moons">kornia_moons</a> for the conversions and visualization</li>
+</ul>
+<div id="cell-2" class="cell" data-tags="[&quot;skip-execution&quot;]">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install kornia</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install kornia<span class="op">-</span>rs</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install kornia_moons</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install opencv<span class="op">-</span>python</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Now let’s download an image pair</p>
+<div id="cell-4" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:31.152438Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:31.152239Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:31.211892Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:31.210989Z&quot;}}" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> requests</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> download_image(url: <span class="bu">str</span>, filename: <span class="bu">str</span> <span class="op">=</span> <span class="st">""</span>) <span class="op">-&gt;</span> <span class="bu">str</span>:</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    filename <span class="op">=</span> url.split(<span class="st">"/"</span>)[<span class="op">-</span><span class="dv">1</span>] <span class="cf">if</span> <span class="bu">len</span>(filename) <span class="op">==</span> <span class="dv">0</span> <span class="cf">else</span> filename</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Download</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    bytesio <span class="op">=</span> io.BytesIO(requests.get(url).content)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Save file</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">with</span> <span class="bu">open</span>(filename, <span class="st">"wb"</span>) <span class="im">as</span> outfile:</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>        outfile.write(bytesio.getbuffer())</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> filename</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-5" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:31.213817Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:31.213592Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:31.427066Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:31.426279Z&quot;}}" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>url_a <span class="op">=</span> <span class="st">"https://raw.githubusercontent.com/kornia/data/main/matching/kn_church-2.jpg"</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>url_b <span class="op">=</span> <span class="st">"https://raw.githubusercontent.com/kornia/data/main/matching/kn_church-8.jpg"</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>download_image(url_a)</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>download_image(url_b)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display" data-execution_count="2">
+<pre><code>'kn_church-8.jpg'</code></pre>
+</div>
+</div>
+<section id="dense-matching-with-loftr" class="level2">
+<h2 class="anchored" data-anchor-id="dense-matching-with-loftr">Dense matching with LoFTR</h2>
+<p>First, we match the outdoor pair with <a href="https://zju3dv.github.io/loftr/">LoFTR</a> and filter tentative correspondences with <a href="https://ducha-aiki.github.io/wide-baseline-stereo-blog/2021/05/17/OpenCV-New-RANSACs.html">MAGSAC++</a>. For full speed and accuracy comparisons across LoFTR, EfficientLoFTR, XFeat, ALIKED, DISK+LightGlue, and CLIDD, see the <a href="https://kornia.readthedocs.io/en/latest/applications/image_matching.html">Kornia image-matching guide</a>.</p>
+<div id="cell-7" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:31.428711Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:31.428540Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:33.090223Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:33.089272Z&quot;}}" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> cv2</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> kornia <span class="im">as</span> K</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> kornia.feature <span class="im">as</span> KF</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> kornia_moons.viz <span class="im">import</span> draw_LAF_matches</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:33.092237Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:33.091909Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:37.094953Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:37.094047Z&quot;}}" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>fname1 <span class="op">=</span> <span class="st">"kn_church-2.jpg"</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>fname2 <span class="op">=</span> <span class="st">"kn_church-8.jpg"</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>img1 <span class="op">=</span> K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(fname1).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>()[<span class="va">None</span>, ...] <span class="op">/</span> <span class="fl">255.0</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>img2 <span class="op">=</span> K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(fname2).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>()[<span class="va">None</span>, ...] <span class="op">/</span> <span class="fl">255.0</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>img1 <span class="op">=</span> K.geometry.resize(img1, (<span class="dv">600</span>, <span class="dv">375</span>), antialias<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>img2 <span class="op">=</span> K.geometry.resize(img2, (<span class="dv">600</span>, <span class="dv">375</span>), antialias<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>matcher <span class="op">=</span> KF.LoFTR(pretrained<span class="op">=</span><span class="st">"outdoor"</span>)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>input_dict <span class="op">=</span> {</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">"image0"</span>: K.color.rgb_to_grayscale(img1),  <span class="co"># LofTR works on grayscale images only</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">"image1"</span>: K.color.rgb_to_grayscale(img2),</span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.inference_mode():</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    correspondences <span class="op">=</span> matcher(input_dict)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-9" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:37.096749Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:37.096569Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:37.099698Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:37.099004Z&quot;}}" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k, v <span class="kw">in</span> correspondences.items():</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>    <span class="bu">print</span>(k)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>keypoints0
+keypoints1
+confidence
+batch_indexes</code></pre>
+</div>
+</div>
+<p>Now let’s clean-up the correspondences with modern RANSAC and estimate fundamental matrix between two images</p>
+<div id="cell-11" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:37.101385Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:37.101224Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:37.111068Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:37.110341Z&quot;}}" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>mkpts0 <span class="op">=</span> correspondences[<span class="st">"keypoints0"</span>].cpu().numpy()</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>mkpts1 <span class="op">=</span> correspondences[<span class="st">"keypoints1"</span>].cpu().numpy()</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>Fm, inliers <span class="op">=</span> cv2.findFundamentalMat(mkpts0, mkpts1, cv2.USAC_MAGSAC, <span class="fl">0.5</span>, <span class="fl">0.999</span>, <span class="dv">100000</span>)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>inliers <span class="op">=</span> inliers <span class="op">&gt;</span> <span class="dv">0</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>Finally, let’s draw the matches with a function from <a href="https://ducha-aiki.github.io/kornia_moons/viz/">kornia_moons</a>. The correct matches are in green and imprecise matches - in blue</p>
+<div id="cell-13" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:37.112693Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:37.112500Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:38.268780Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:38.267840Z&quot;}}" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>draw_LAF_matches(</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>        torch.from_numpy(mkpts0).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts0.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts0.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>        torch.from_numpy(mkpts1).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts1.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts1.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    torch.arange(mkpts0.shape[<span class="dv">0</span>]).view(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>).repeat(<span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img1),</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img2),</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>    inliers,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    draw_dict<span class="op">=</span>{</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>        <span class="st">"inlier_color"</span>: (<span class="fl">0.2</span>, <span class="dv">1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>        <span class="st">"tentative_color"</span>: <span class="va">None</span>,</span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>        <span class="st">"feature_color"</span>: (<span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="dv">1</span>),</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>        <span class="st">"vertical"</span>: <span class="va">False</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="image_matching_files/figure-html/cell-9-output-1.png" class="img-fluid figure-img" alt="Green lines connect geometrically verified LoFTR matches across two views of a church."></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="loftr-indoor" class="level2">
+<h2 class="anchored" data-anchor-id="loftr-indoor">LoFTR Indoor</h2>
+<p>We recommend to use <code>KF.LoFTR(pretrained='indoor_new')</code> and resize images to be not bigger than 640x480 pixels for the <code>indoor</code> model.</p>
+<div id="cell-15" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:38.278087Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:38.277840Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:38.986287Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:38.985007Z&quot;}}" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>download_image(<span class="st">"https://raw.githubusercontent.com/kornia/data/main/matching/scene0711_00_frame-001680.jpg"</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>download_image(<span class="st">"https://raw.githubusercontent.com/kornia/data/main/matching/scene0711_00_frame-001995.jpg"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-16" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:38.988610Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:38.988227Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:46.255348Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:46.254320Z&quot;}}" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fname1 <span class="op">=</span> <span class="st">"scene0711_00_frame-001680.jpg"</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>fname2 <span class="op">=</span> <span class="st">"scene0711_00_frame-001995.jpg"</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>img1 <span class="op">=</span> K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(fname1).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>()[<span class="va">None</span>, ...] <span class="op">/</span> <span class="fl">255.0</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>img2 <span class="op">=</span> K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(fname2).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>()[<span class="va">None</span>, ...] <span class="op">/</span> <span class="fl">255.0</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>img1 <span class="op">=</span> K.geometry.resize(img1, (<span class="dv">480</span>, <span class="dv">640</span>), antialias<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>img2 <span class="op">=</span> K.geometry.resize(img2, (<span class="dv">480</span>, <span class="dv">640</span>), antialias<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>matcher <span class="op">=</span> KF.LoFTR(pretrained<span class="op">=</span><span class="st">"indoor_new"</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>input_dict <span class="op">=</span> {</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">"image0"</span>: K.color.rgb_to_grayscale(img1),  <span class="co"># LofTR works on grayscale images only</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">"image1"</span>: K.color.rgb_to_grayscale(img2),</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.inference_mode():</span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    correspondences <span class="op">=</span> matcher(input_dict)</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>mkpts0 <span class="op">=</span> correspondences[<span class="st">"keypoints0"</span>].cpu().numpy()</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>mkpts1 <span class="op">=</span> correspondences[<span class="st">"keypoints1"</span>].cpu().numpy()</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>Fm, inliers <span class="op">=</span> cv2.findFundamentalMat(mkpts0, mkpts1, cv2.USAC_MAGSAC, <span class="fl">1.0</span>, <span class="fl">0.999</span>, <span class="dv">100000</span>)</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>inliers <span class="op">=</span> inliers <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>draw_LAF_matches(</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>        torch.from_numpy(mkpts0).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts0.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts0.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb12-30"><a href="#cb12-30" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb12-31"><a href="#cb12-31" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(</span>
+<span id="cb12-32"><a href="#cb12-32" aria-hidden="true" tabindex="-1"></a>        torch.from_numpy(mkpts1).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb12-33"><a href="#cb12-33" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts1.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb12-34"><a href="#cb12-34" aria-hidden="true" tabindex="-1"></a>        torch.ones(mkpts1.shape[<span class="dv">0</span>]).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>),</span>
+<span id="cb12-35"><a href="#cb12-35" aria-hidden="true" tabindex="-1"></a>    ),</span>
+<span id="cb12-36"><a href="#cb12-36" aria-hidden="true" tabindex="-1"></a>    torch.arange(mkpts0.shape[<span class="dv">0</span>]).view(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>).repeat(<span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb12-37"><a href="#cb12-37" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img1),</span>
+<span id="cb12-38"><a href="#cb12-38" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img2),</span>
+<span id="cb12-39"><a href="#cb12-39" aria-hidden="true" tabindex="-1"></a>    inliers,</span>
+<span id="cb12-40"><a href="#cb12-40" aria-hidden="true" tabindex="-1"></a>    draw_dict<span class="op">=</span>{</span>
+<span id="cb12-41"><a href="#cb12-41" aria-hidden="true" tabindex="-1"></a>        <span class="st">"inlier_color"</span>: (<span class="fl">0.2</span>, <span class="dv">1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb12-42"><a href="#cb12-42" aria-hidden="true" tabindex="-1"></a>        <span class="st">"tentative_color"</span>: (<span class="fl">1.0</span>, <span class="fl">0.5</span>, <span class="dv">1</span>),</span>
+<span id="cb12-43"><a href="#cb12-43" aria-hidden="true" tabindex="-1"></a>        <span class="st">"feature_color"</span>: (<span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="dv">1</span>),</span>
+<span id="cb12-44"><a href="#cb12-44" aria-hidden="true" tabindex="-1"></a>        <span class="st">"vertical"</span>: <span class="va">False</span>,</span>
+<span id="cb12-45"><a href="#cb12-45" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb12-46"><a href="#cb12-46" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Downloading: "https://huggingface.co/kornia/loftr/resolve/main/loftr_indoor_ds_new.ckpt" to /home/runner/.cache/torch/hub/checkpoints/loftr_indoor_ds_new.ckpt
+
+  0%|          | 0.00/44.2M [00:00&lt;?, ?B/s]
+  1%|          | 256k/44.2M [00:00&lt;00:23, 2.00MB/s]
+  4%|▍         | 1.88M/44.2M [00:00&lt;00:04, 9.68MB/s]
+ 30%|███       | 13.4M/44.2M [00:00&lt;00:00, 56.5MB/s]
+100%|██████████| 44.2M/44.2M [00:00&lt;00:00, 116MB/s] </code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="image_matching_files/figure-html/cell-11-output-2.png" class="img-fluid figure-img" alt="Indoor LoFTR matches link corresponding surfaces in two views of a room."></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="fast-sparse-matching-with-xfeat" class="level2">
+<h2 class="anchored" data-anchor-id="fast-sparse-matching-with-xfeat">Fast sparse matching with XFeat</h2>
+<p><a href="https://kornia.readthedocs.io/en/latest/feature.local_features.html#kornia.feature.XFeat"><code>kornia.feature.XFeat</code></a> is a lightweight learned detector and descriptor that runs quickly even on CPU.</p>
+<div id="cell-18" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:46.263750Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:46.263373Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:08:49.333690Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:08:49.332523Z&quot;}}" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>device <span class="op">=</span> torch.device(<span class="st">"cuda"</span> <span class="cf">if</span> torch.cuda.is_available() <span class="cf">else</span> <span class="st">"cpu"</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>img_a <span class="op">=</span> (K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(<span class="st">"kn_church-2.jpg"</span>).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>() <span class="op">/</span> <span class="fl">255.0</span>)[<span class="va">None</span>].to(device)</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>img_b <span class="op">=</span> (K.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(<span class="st">"kn_church-8.jpg"</span>).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>() <span class="op">/</span> <span class="fl">255.0</span>)[<span class="va">None</span>].to(device)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>xfeat <span class="op">=</span> KF.XFeat.from_pretrained(top_k<span class="op">=</span><span class="dv">2048</span>).to(device)</span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.inference_mode():</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>    mkpts0_xf, mkpts1_xf <span class="op">=</span> xfeat.match_xfeat(img_a, img_b)</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>mkpts0_xf_np <span class="op">=</span> mkpts0_xf.cpu().numpy()</span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>mkpts1_xf_np <span class="op">=</span> mkpts1_xf.cpu().numpy()</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>Fm_xf, inliers_xf <span class="op">=</span> cv2.findFundamentalMat(mkpts0_xf_np, mkpts1_xf_np, cv2.USAC_MAGSAC, <span class="fl">1.0</span>, <span class="fl">0.999</span>, <span class="dv">100000</span>)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>inliers_xf <span class="op">=</span> inliers_xf <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(mkpts0_xf_np)<span class="sc">}</span><span class="ss"> tentative matches, </span><span class="sc">{</span><span class="bu">int</span>(inliers_xf.<span class="bu">sum</span>())<span class="sc">}</span><span class="ss"> inliers with XFeat"</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a>draw_LAF_matches(</span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(torch.from_numpy(mkpts0_xf_np).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>)),</span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(torch.from_numpy(mkpts1_xf_np).view(<span class="dv">1</span>, <span class="op">-</span><span class="dv">1</span>, <span class="dv">2</span>)),</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>    torch.arange(<span class="bu">len</span>(mkpts0_xf_np)).view(<span class="op">-</span><span class="dv">1</span>, <span class="dv">1</span>).repeat(<span class="dv">1</span>, <span class="dv">2</span>),</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img_a.cpu()),</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img_b.cpu()),</span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>    inliers_xf,</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a>    draw_dict<span class="op">=</span>{</span>
+<span id="cb14-23"><a href="#cb14-23" aria-hidden="true" tabindex="-1"></a>        <span class="st">"inlier_color"</span>: (<span class="fl">0.2</span>, <span class="dv">1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb14-24"><a href="#cb14-24" aria-hidden="true" tabindex="-1"></a>        <span class="st">"tentative_color"</span>: <span class="va">None</span>,</span>
+<span id="cb14-25"><a href="#cb14-25" aria-hidden="true" tabindex="-1"></a>        <span class="st">"feature_color"</span>: (<span class="fl">0.2</span>, <span class="fl">0.5</span>, <span class="dv">1</span>),</span>
+<span id="cb14-26"><a href="#cb14-26" aria-hidden="true" tabindex="-1"></a>        <span class="st">"vertical"</span>: <span class="va">False</span>,</span>
+<span id="cb14-27"><a href="#cb14-27" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb14-28"><a href="#cb14-28" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Downloading: "https://github.com/verlab/accelerated_features/raw/main/weights/xfeat.pt" to /home/runner/.cache/torch/hub/checkpoints/xfeat.pt
+
+  0%|          | 0.00/5.96M [00:00&lt;?, ?B/s]
+100%|██████████| 5.96M/5.96M [00:00&lt;00:00, 417MB/s]</code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>583 tentative matches, 93 inliers with XFeat</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="image_matching_files/figure-html/cell-12-output-3.png" class="img-fluid figure-img" alt="XFeat inliers in green connect church details across the two viewpoints. Blue dots mark detected features."></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="learned-sparse-matching-with-disk-and-lightglue" class="level2">
+<h2 class="anchored" data-anchor-id="learned-sparse-matching-with-disk-and-lightglue">Learned sparse matching with DISK and LightGlue</h2>
+<p>For higher geometric accuracy with sparse features, pair <a href="https://kornia.readthedocs.io/en/latest/feature.local_features.html#kornia.feature.DISK"><code>DISK</code></a> (or <code>ALIKED</code>) with <a href="https://kornia.readthedocs.io/en/latest/feature.matching.html#kornia.feature.LightGlueMatcher"><code>LightGlueMatcher</code></a>. For purely geometric filtering without a learned matcher, Kornia also provides <code>kornia.feature.adalam.AdalamFilter</code> (AdaLAM).</p>
+<div id="cell-20" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:08:49.342336Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:08:49.342098Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:09:00.509610Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:09:00.508331Z&quot;}}" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>disk <span class="op">=</span> KF.DISK.from_pretrained(<span class="st">"depth"</span>).to(device)</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>lg_matcher <span class="op">=</span> KF.LightGlueMatcher(<span class="st">"disk"</span>).<span class="bu">eval</span>().to(device)</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>hw1 <span class="op">=</span> torch.tensor(img_a.shape[<span class="dv">2</span>:], device<span class="op">=</span>device)</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>hw2 <span class="op">=</span> torch.tensor(img_b.shape[<span class="dv">2</span>:], device<span class="op">=</span>device)</span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> torch.inference_mode():</span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>    inp <span class="op">=</span> torch.cat([img_a, img_b], dim<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>    features1, features2 <span class="op">=</span> disk(inp, <span class="dv">2048</span>, pad_if_not_divisible<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>    lafs1 <span class="op">=</span> KF.laf_from_center_scale_ori(</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a>        features1.keypoints[<span class="va">None</span>], torch.ones(<span class="dv">1</span>, <span class="bu">len</span>(features1.keypoints), <span class="dv">1</span>, <span class="dv">1</span>, device<span class="op">=</span>device)</span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a>    lafs2 <span class="op">=</span> KF.laf_from_center_scale_ori(</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>        features2.keypoints[<span class="va">None</span>], torch.ones(<span class="dv">1</span>, <span class="bu">len</span>(features2.keypoints), <span class="dv">1</span>, <span class="dv">1</span>, device<span class="op">=</span>device)</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a>    dists, idxs <span class="op">=</span> lg_matcher(features1.descriptors, features2.descriptors, lafs1, lafs2, hw1<span class="op">=</span>hw1, hw2<span class="op">=</span>hw2)</span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>mkpts1_lg <span class="op">=</span> features1.keypoints[idxs[:, <span class="dv">0</span>]].cpu().numpy()</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>mkpts2_lg <span class="op">=</span> features2.keypoints[idxs[:, <span class="dv">1</span>]].cpu().numpy()</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a>Fm_lg, inliers_lg <span class="op">=</span> cv2.findFundamentalMat(mkpts1_lg, mkpts2_lg, cv2.USAC_MAGSAC, <span class="fl">1.0</span>, <span class="fl">0.999</span>, <span class="dv">100000</span>)</span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>inliers_lg <span class="op">=</span> inliers_lg <span class="op">&gt;</span> <span class="dv">0</span></span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="ss">f"</span><span class="sc">{</span><span class="bu">len</span>(idxs)<span class="sc">}</span><span class="ss"> tentative matches, </span><span class="sc">{</span><span class="bu">int</span>(inliers_lg.<span class="bu">sum</span>())<span class="sc">}</span><span class="ss"> inliers with DISK + LightGlue"</span>)</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>draw_LAF_matches(</span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(features1.keypoints[<span class="va">None</span>].cpu()),</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>    KF.laf_from_center_scale_ori(features2.keypoints[<span class="va">None</span>].cpu()),</span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>    idxs.cpu(),</span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img_a.cpu()),</span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>    K.image.tensor_to_image(img_b.cpu()),</span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a>    inliers_lg,</span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>    draw_dict<span class="op">=</span>{</span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a>        <span class="st">"inlier_color"</span>: (<span class="fl">0.2</span>, <span class="dv">1</span>, <span class="fl">0.2</span>),</span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>        <span class="st">"tentative_color"</span>: (<span class="dv">1</span>, <span class="dv">1</span>, <span class="fl">0.2</span>, <span class="fl">0.3</span>),</span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a>        <span class="st">"feature_color"</span>: <span class="va">None</span>,</span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a>        <span class="st">"vertical"</span>: <span class="va">False</span>,</span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a>    },</span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Downloading: "https://huggingface.co/kornia/disk/resolve/14c67d3efe7859535775a66453e0de6e197cae81/depth-save.safetensors" to /home/runner/.cache/torch/hub/checkpoints/depth-save.safetensors
+
+  0%|          | 0.00/4.17M [00:00&lt;?, ?B/s]
+  3%|▎         | 128k/4.17M [00:00&lt;00:03, 1.29MB/s]
+ 27%|██▋       | 1.12M/4.17M [00:00&lt;00:00, 6.49MB/s]
+100%|██████████| 4.17M/4.17M [00:00&lt;00:00, 16.1MB/s]
+Downloading: "https://huggingface.co/kornia/lightglue/resolve/main/disk_lightglue.pth" to /home/runner/.cache/torch/hub/checkpoints/disk_lightglue_v0-1_arxiv-pth
+
+  0%|          | 0.00/45.4M [00:00&lt;?, ?B/s]
+  1%|          | 256k/45.4M [00:00&lt;00:23, 1.99MB/s]
+  4%|▍         | 1.88M/45.4M [00:00&lt;00:04, 9.73MB/s]
+ 30%|███       | 13.8M/45.4M [00:00&lt;00:00, 58.3MB/s]
+100%|██████████| 45.4M/45.4M [00:00&lt;00:00, 119MB/s] </code></pre>
+</div>
+<div class="cell-output cell-output-stdout">
+<pre><code>737 tentative matches, 537 inliers with DISK + LightGlue</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="image_matching_files/figure-html/cell-13-output-3.png" class="img-fluid figure-img" alt="DISK and LightGlue matches on the church pair. Green lines mark inliers and faint yellow lines show tentative matches."></p>
+<figcaption>The yellow lines show candidate matches between the two church views. Green lines highlight the subset that agrees with the estimated geometry.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="choosing-a-matcher" class="level2">
+<h2 class="anchored" data-anchor-id="choosing-a-matcher">Choosing a matcher</h2>
+<p>Kornia also ships <strong>EfficientLoFTR</strong> (faster semi-dense matching; requires image sides divisible by 32), <strong>ALIKED</strong>, and <strong>CLIDD</strong>. See the <a href="https://kornia.readthedocs.io/en/latest/applications/image_matching.html">image-matching model selection guide</a> for CUDA, CPU, and Apple Silicon benchmarks.</p>
+<p>Looking for the older classical or nearest-neighbor matching examples? See the archived runnable notebooks for <a href="https://github.com/kornia/tutorials/blob/02059cc/nbs/image_matching_adalam.ipynb">KeyNet + AdaLAM</a> and <a href="https://github.com/kornia/tutorials/blob/02059cc/nbs/image_matching_disk.ipynb">DISK + <code>match_smnn</code></a>.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/www\.kornia\.org\/tutorials\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 kornia.org — Computer vision for robotics &amp; spatial AI</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/">
+<p>Home</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/playground/">
+<p>Playground</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/">
+<p>Blog</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/">
+<p>News</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/sponsor/">
+<p>Sponsor</p>
+</a>
+  </li>  
+</ul>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.dev/kornia/tutorials/blob/master/nbs/image_matching.ipynb" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/kornia/tutorials/blob/master/nbs/image_matching.ipynb" class="toc-action"><i class="bi empty"></i>View source</a></li><li><a href="https://github.com/kornia/tutorials/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia">
+      <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/kornia_foss">
+      <i class="bi bi-twitter-x" role="img" aria-label="X">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/company/kornia/">
+      <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

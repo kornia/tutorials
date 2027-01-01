@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Dhia naouali">
+<meta name="dcterms.date" content="2025-08-07">
+<meta name="description" content="Use Kornia’s AdaptiveDiscriminatorAugmentation preset to stabilize GAN training on limited data.">
+
+<title>Train a GAN with limited data (ADA) – kornia.org</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../">
+<link href="../tutorials/_static/img/kornia_logo_favicon.png" rel="icon" type="image/png">
+<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../site_libs/quarto-html/popper.min.js"></script>
+<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="../site_libs/quarto-html/quarto-syntax-highlighting-dark-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../site_libs/bootstrap/bootstrap-3914dc96a7ab8c4c828053ca89e1e9ca.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-dark-82fe6230f2c364e2d8fcabbd9af121e7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script>
+// Sync theme preference bidirectionally with kornia.org (localStorage key: "kornia-theme").
+// Quarto always binds "default" to data-mode="light" and "alternate" to data-mode="dark".
+// When no explicit choice is stored, default to dark ("alternate") to match kornia.org's theme.js.
+(function () {
+  var KORNIA_KEY = "kornia-theme";
+  var QUARTO_KEY = "quarto-color-scheme";
+  try {
+    var korniaTheme = localStorage.getItem(KORNIA_KEY);
+    localStorage.setItem(QUARTO_KEY, korniaTheme === "light" ? "default" : "alternate");
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    function syncBack() {
+      try {
+        var isDark = document.body.classList.contains("quarto-dark");
+        localStorage.setItem(KORNIA_KEY, isDark ? "dark" : "light");
+      } catch (e) {}
+    }
+    var obs = new MutationObserver(function () { syncBack(); });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>
+
+
+<meta property="og:title" content="Train a GAN with limited data (ADA) – kornia.org">
+<meta property="og:description" content="Use Kornia’s AdaptiveDiscriminatorAugmentation preset to stabilize GAN training on limited data.">
+<meta property="og:image" content="https://www.kornia.org/tutorials/tutorials/assets/adaptive_discriminator_augmentation_preset.png">
+<meta property="og:site_name" content="kornia.org">
+<meta property="og:image:height" content="915">
+<meta property="og:image:width" content="996">
+<meta name="twitter:title" content="Train a GAN with limited data (ADA) – kornia.org">
+<meta name="twitter:description" content="Use Kornia’s AdaptiveDiscriminatorAugmentation preset to stabilize GAN training on limited data.">
+<meta name="twitter:image" content="https://www.kornia.org/tutorials/tutorials/assets/adaptive_discriminator_augmentation_preset.png">
+<meta name="twitter:site" content="@kornia_foss">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html">
+<!-- kornia-seo:start -->
+<link rel="alternate" type="application/x-ipynb+json" title="Train a GAN with limited data (ADA) (.ipynb)" href="https://raw.githubusercontent.com/kornia/tutorials/master/nbs/adaptive_discriminator_augmentation_preset.ipynb">
+<meta property="og:url" content="https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Kornia",
+          "item": "https://www.kornia.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tutorials",
+          "item": "https://www.kornia.org/tutorials/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Train a GAN with limited data (ADA)",
+          "item": "https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html"
+        }
+      ]
+    },
+    {
+      "@type": [
+        "TechArticle",
+        "LearningResource"
+      ],
+      "headline": "Train a GAN with limited data (ADA)",
+      "name": "Train a GAN with limited data (ADA)",
+      "description": "Use Kornia’s AdaptiveDiscriminatorAugmentation preset to stabilize GAN training on limited data.",
+      "url": "https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html",
+      "author": {
+        "@type": "Person",
+        "name": "Dhia naouali"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Kornia",
+        "url": "https://www.kornia.org/"
+      },
+      "image": "https://www.kornia.org/tutorials/tutorials/assets/adaptive_discriminator_augmentation_preset.png",
+      "isPartOf": {
+        "@type": "CollectionPage",
+        "name": "Kornia Tutorials",
+        "url": "https://www.kornia.org/tutorials/"
+      },
+      "codeRepository": "https://github.com/kornia/tutorials",
+      "programmingLanguage": "Python",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html"
+      },
+      "datePublished": "2025-08-07"
+    }
+  ]
+}
+</script>
+<!-- kornia-seo:end -->
+</head>
+
+<body class="nav-fixed quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="https://www.kornia.org/">
+    <span class="navbar-title">kornia.org</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-experiment" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Experiment</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-experiment">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/">
+ <span class="dropdown-text">Vision operators</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/models/object-detection-rtdetr/">
+ <span class="dropdown-text">Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/pipelines/">
+ <span class="dropdown-text">Pipelines</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/robot/">
+ <span class="dropdown-text">Robot simulator</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-projects" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Projects</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-projects">    
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia">
+ <span class="dropdown-text">kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia-rs">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/bubbaloop">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/slam/">
+ <span class="dropdown-text">kornia-slam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/vision-rt">
+ <span class="dropdown-text">vision-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/sensor-rt">
+ <span class="dropdown-text">sensor-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/projects/">
+ <span class="dropdown-text">All projects →</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-docs" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Docs</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-docs">    
+        <li>
+    <a class="dropdown-item" href="https://kornia.readthedocs.io">
+ <span class="dropdown-text">Kornia (PyTorch)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://docs.rs/kornia-imgproc">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/bubbaloop/">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="../index.html">
+ <span class="dropdown-text">Tutorials</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="../index.html"> 
+<span class="menu-text">Tutorials</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/"> 
+<span class="menu-text">News</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-support" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Support</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-support">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/sponsor/">
+ <span class="dropdown-text">Sponsor Kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/community/">
+ <span class="dropdown-text">Community</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://discord.gg/HfnywwpBnD">
+ <span class="dropdown-text">Discord</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/discussions">
+ <span class="dropdown-text">GitHub Discussions</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/issues/new/choose">
+ <span class="dropdown-text">Report a bug</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia"> <i class="bi bi-github" role="img" aria-label="Kornia on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#theory" id="toc-theory" class="nav-link active" data-scroll-target="#theory">Theory</a></li>
+  <li><a href="#ada-forward-pass-results" id="toc-ada-forward-pass-results" class="nav-link" data-scroll-target="#ada-forward-pass-results">ADA forward pass results</a></li>
+  <li><a href="#training-a-simple-generative-adversarial-network-gan-with-ada" id="toc-training-a-simple-generative-adversarial-network-gan-with-ada" class="nav-link" data-scroll-target="#training-a-simple-generative-adversarial-network-gan-with-ada">Training a simple Generative Adversarial Network (GAN) with ADA</a></li>
+  </ul>
+<div class="toc-actions"><ul><li><a href="https://github.dev/kornia/tutorials/blob/master/nbs/adaptive_discriminator_augmentation_preset.ipynb" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/kornia/tutorials/blob/master/nbs/adaptive_discriminator_augmentation_preset.ipynb" class="toc-action"><i class="bi empty"></i>View source</a></li><li><a href="https://github.com/kornia/tutorials/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">Train a GAN with limited data (ADA)</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">augmentation</div>
+    <div class="quarto-category">kornia</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    Use Kornia’s AdaptiveDiscriminatorAugmentation preset to stabilize GAN training on limited data.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    <div>
+    <div class="quarto-title-meta-heading">Author</div>
+    <div class="quarto-title-meta-contents">
+             <p>Dhia naouali </p>
+          </div>
+  </div>
+    
+    <div>
+    <div class="quarto-title-meta-heading">Published</div>
+    <div class="quarto-title-meta-contents">
+      <p class="date">August 7, 2025</p>
+    </div>
+  </div>
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><a href="https://colab.research.google.com/github/kornia/tutorials/blob/master/nbs/adaptive_discriminator_augmentation_preset.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open in google colab"></a></p>
+<section id="theory" class="level2">
+<h2 class="anchored" data-anchor-id="theory">Theory</h2>
+<p>The core idea of the Adaptive Discriminator Augmentation technique (ADA for short), is applying a series of image augmentations to real and generated images before passing them to the <em>Discriminator</em> to make its task <em>harder</em><br>
+Augmentations are applied with a (global) probability <code>p</code> (: whether we apply augmentations or not), the series of augmentations we apply are recommended to be selected so the undderlying distribution is still learnable</p>
+<p>we restrict the <em>Discriminator</em>’s capacity to identify real images by dynamically updating <code>p</code>, i.e: increase the probability of applying augmentations when the <em>Discriminator</em> is performing too well (dominating the <em>Generator</em>) and vice versa</p>
+<div id="cell-2" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:31.531542Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:31.531355Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:32.237642Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:32.236356Z&quot;}}" data-execution_count="1">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="op">%%</span>capture</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">!</span>pip install kornia</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>downloading the images we will use to explore ADA and a batch of 16 images for a dummy training lap for a simple GAN</p>
+<div id="cell-4" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:32.239956Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:32.239695Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:33.113703Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:33.112697Z&quot;}}" data-execution_count="2">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> io</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> zipfile</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> requests</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> download_images():</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="co"># kornia panda illustration</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    jpg_url <span class="op">=</span> <span class="st">"https://raw.githubusercontent.com/kornia/data/main/panda.jpg"</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    jpg_path <span class="op">=</span> <span class="st">"panda.jpg"</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> requests.get(jpg_url)</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> r.status_code <span class="op">==</span> <span class="dv">200</span>:</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> <span class="bu">open</span>(jpg_path, <span class="st">"wb"</span>) <span class="im">as</span> f:</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>            f.write(r.content)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"failed to download panda image"</span>)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="co"># a batch of 16 panda images</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    zip_url <span class="op">=</span> <span class="st">"https://raw.githubusercontent.com/kornia/data/main/presets/ada_pandas.zip"</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    r <span class="op">=</span> requests.get(zip_url)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> r.status_code <span class="op">==</span> <span class="dv">200</span>:</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>        <span class="cf">with</span> zipfile.ZipFile(io.BytesIO(r.content)) <span class="im">as</span> zip_ref:</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>            zip_ref.extractall(<span class="st">"."</span>)</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">else</span>:</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="ss">f"failed to download pandas batch of images"</span>)</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>download_images()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>in this tutorial, we will primarily use <code>kornia</code> and <code>pytorch</code></p>
+<div id="cell-6" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:33.115622Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:33.115415Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:34.821272Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:34.820195Z&quot;}}" data-execution_count="3">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> os</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> kornia</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> kornia.augmentation <span class="im">as</span> K</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> torch</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> kornia.augmentation.presets.ada <span class="im">import</span> AdaptiveDiscriminatorAugmentation</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> PIL <span class="im">import</span> Image</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> torch <span class="im">import</span> nn, optim</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> tqdm <span class="im">import</span> tqdm</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>seed <span class="op">=</span> <span class="dv">12</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>torch.manual_seed(seed)</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>torch.cuda.manual_seed(seed)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-7" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:34.823296Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:34.822963Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:34.860118Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:34.859427Z&quot;}}" data-execution_count="4">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>panda_image <span class="op">=</span> kornia.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(<span class="st">"panda.jpg"</span>).convert(<span class="st">"RGB"</span>))).<span class="bu">float</span>() <span class="op">/</span> <span class="fl">255.0</span>  <span class="co"># C, H, W</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># the image is wider than tall: keep its central square, see the note on the default augmentations below</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>side <span class="op">=</span> <span class="bu">min</span>(panda_image.shape[<span class="op">-</span><span class="dv">2</span>:])</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>panda_image <span class="op">=</span> K.CenterCrop((side, side))(panda_image)[<span class="dv">0</span>]</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>panda_images <span class="op">=</span> panda_image.unsqueeze(<span class="dv">0</span>).repeat(<span class="dv">8</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">1</span>)  <span class="co"># 8, C, H, W</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> plot_images(images_tensor, n_rows<span class="op">=</span><span class="dv">4</span>, figscale<span class="op">=</span><span class="dv">1</span>):</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="co">"""utility function to plot expects a B, C, H, W tensor and plot them as a grid"""</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>    b, c, h, w <span class="op">=</span> images_tensor.shape</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">assert</span> <span class="bu">len</span>(images_tensor) <span class="op">%</span> n_rows <span class="op">==</span> <span class="dv">0</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    n_cols <span class="op">=</span> <span class="bu">len</span>(images_tensor) <span class="op">//</span> n_rows</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>    images_tensor <span class="op">=</span> images_tensor.view(n_rows, n_cols, c, h, w).permute(<span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">3</span>, <span class="dv">1</span>, <span class="dv">4</span>).reshape(c, h <span class="op">*</span> n_rows, w <span class="op">*</span> n_cols)</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>    plt.figure(figsize<span class="op">=</span>(h <span class="op">//</span> figscale, w <span class="op">//</span> figscale))</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    plt.imshow(kornia.image.tensor_to_image(images_tensor))</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    plt.axis(<span class="st">"off"</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>    plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-8" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:34.862450Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:34.862263Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:36.350306Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:36.349189Z&quot;}}" data-outputid="a65e6ed3-9aef-47b2-bd0a-bd756d656de3" data-execution_count="5">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>plot_images(panda_images[:<span class="dv">4</span>], n_rows<span class="op">=</span><span class="dv">1</span>, figscale<span class="op">=</span><span class="dv">10</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="adaptive_discriminator_augmentation_preset_files/figure-html/cell-6-output-1.png" class="img-fluid figure-img" alt="Four copies of the panda image before augmentation."></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="ada-forward-pass-results" class="level2">
+<h2 class="anchored" data-anchor-id="ada-forward-pass-results">ADA forward pass results</h2>
+<p>we can use the <code>AdaptiveDiscriminatorAugmentation</code> API with the default list of augmentations or using a custom list, starting with the default ones in this example</p>
+<p><strong>note:</strong> the default list contains <code>RandomRotation90(times=(0, 3))</code>, which raises a <code>ValueError</code> on a non-square image because an odd number of quarter turns would cut part of it off, so the default list needs square images</p>
+<div id="cell-11" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:36.410797Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:36.410589Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:36.417186Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:36.416330Z&quot;}}" data-execution_count="6">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>default_ada <span class="op">=</span> AdaptiveDiscriminatorAugmentation()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-12" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:36.418853Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:36.418683Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:37.528736Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:37.527617Z&quot;}}" data-outputid="db880256-9d30-4fc5-92b7-801436789c39" data-execution_count="7">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>default_ada.p <span class="op">=</span> <span class="fl">0.5</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>augmented_panda_images <span class="op">=</span> default_ada(panda_images)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>plot_images(augmented_panda_images, n_rows<span class="op">=</span><span class="dv">2</span>, figscale<span class="op">=</span><span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Clipping input data to the valid range for imshow with RGB data ([0..1] for floats or [0..255] for integers). Got range [-0.5176134..1.4662627].</code></pre>
+</div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="adaptive_discriminator_augmentation_preset_files/figure-html/cell-8-output-2.png" class="img-fluid figure-img" alt="The default ADA preset flips, rotates and adjusts the colors of individual panda images in the batch."></p>
+</figure>
+</div>
+</div>
+</div>
+<div id="cell-13" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:37.563398Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:37.563198Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:37.568704Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:37.567804Z&quot;}}" data-execution_count="8">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>custom_ada <span class="op">=</span> AdaptiveDiscriminatorAugmentation(</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    K.RandomChannelShuffle(p<span class="op">=</span><span class="fl">1.0</span>, keepdim<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>    K.RandomEqualize(p<span class="op">=</span><span class="fl">1.0</span>, keepdim<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>    K.RandomHorizontalFlip(p<span class="op">=</span><span class="fl">0.5</span>),</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    K.ColorJitter(<span class="fl">0.15</span>, <span class="fl">0.25</span>, <span class="fl">0.25</span>, <span class="fl">0.25</span>),</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>custom_ada.p <span class="op">=</span> <span class="fl">0.5</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-14" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:37.570488Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:37.570319Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:38.580499Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:38.579491Z&quot;}}" data-outputid="4e0805b3-1872-4930-b00d-5ebdb772cb91" data-execution_count="9">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>augmented_panda_images <span class="op">=</span> custom_ada(panda_images)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>plot_images(augmented_panda_images, n_rows<span class="op">=</span><span class="dv">2</span>, figscale<span class="op">=</span><span class="dv">20</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div>
+<figure class="figure">
+<p><img src="adaptive_discriminator_augmentation_preset_files/figure-html/cell-10-output-1.png" class="img-fluid figure-img" alt="The custom ADA preset changes brightness and color while keeping the panda upright."></p>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="training-a-simple-generative-adversarial-network-gan-with-ada" class="level2">
+<h2 class="anchored" data-anchor-id="training-a-simple-generative-adversarial-network-gan-with-ada">Training a simple Generative Adversarial Network (GAN) with ADA</h2>
+<p><strong>note:</strong> this implementation isn’t meant or optimized to generate high quality images but rather tuned to demonstrate the ADA updates during training with minimal compute, memory and time<br>
+tho the following training loop may run on CPU in a relatively reasonable time, we highly recommend running on a GPU if available</p>
+<div id="cell-17" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:38.598926Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:38.598721Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:38.608518Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:38.607645Z&quot;}}" data-execution_count="10">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Generator(nn.Module):</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, lat_dim<span class="op">=</span><span class="dv">64</span>, init_channels<span class="op">=</span><span class="dv">64</span>):</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.lat_dim <span class="op">=</span> lat_dim</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.init_channels <span class="op">=</span> init_channels</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.fc <span class="op">=</span> nn.Linear(lat_dim, init_channels <span class="op">*</span> <span class="dv">8</span> <span class="op">*</span> <span class="dv">1</span> <span class="op">*</span> <span class="dv">2</span>)</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>        block1 <span class="op">=</span> <span class="va">self</span>._block(init_channels <span class="op">*</span> <span class="dv">8</span>, init_channels <span class="op">*</span> <span class="dv">4</span>)  <span class="co"># 1x2 -&gt; 4x8</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>        block2 <span class="op">=</span> <span class="va">self</span>._block(init_channels <span class="op">*</span> <span class="dv">4</span>, init_channels <span class="op">*</span> <span class="dv">2</span>)  <span class="co"># 4x8 -&gt; 16x32</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>        block3 <span class="op">=</span> <span class="va">self</span>._block(init_channels <span class="op">*</span> <span class="dv">2</span>, init_channels)  <span class="co"># 16x32 -&gt; 64x128</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.blocks <span class="op">=</span> nn.Sequential(block1, block2, block3)</span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.final_conv <span class="op">=</span> nn.Conv2d(init_channels, <span class="dv">3</span>, kernel_size<span class="op">=</span><span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.activation <span class="op">=</span> nn.Tanh()</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> _block(<span class="va">self</span>, in_channels, out_channels):</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> nn.Sequential(</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>            nn.Upsample(scale_factor<span class="op">=</span><span class="dv">4</span>, mode<span class="op">=</span><span class="st">"bilinear"</span>, align_corners<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(in_channels, out_channels, kernel_size<span class="op">=</span><span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>),</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>            nn.BatchNorm2d(out_channels),</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>            nn.ReLU(inplace<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, z):</span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.fc(z).view(z.size(<span class="dv">0</span>), <span class="va">self</span>.init_channels <span class="op">*</span> <span class="dv">8</span>, <span class="dv">1</span>, <span class="dv">2</span>)</span>
+<span id="cb11-27"><a href="#cb11-27" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.blocks(x)</span>
+<span id="cb11-28"><a href="#cb11-28" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.final_conv(x)</span>
+<span id="cb11-29"><a href="#cb11-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> <span class="va">self</span>.activation(x)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-18" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:38.610179Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:38.609984Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:38.614899Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:38.613919Z&quot;}}" data-execution_count="11">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Discriminator(nn.Module):</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>, init_channels<span class="op">=</span><span class="dv">64</span>):</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>().<span class="fu">__init__</span>()</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.init_channels <span class="op">=</span> init_channels</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.initial_conv <span class="op">=</span> nn.Conv2d(<span class="dv">3</span>, init_channels, kernel_size<span class="op">=</span><span class="dv">3</span>, padding<span class="op">=</span><span class="dv">1</span>)</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>        block1 <span class="op">=</span> <span class="va">self</span>._block(init_channels, init_channels <span class="op">*</span> <span class="dv">2</span>)  <span class="co"># 64x128 -&gt; 32x64</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>        block2 <span class="op">=</span> <span class="va">self</span>._block(init_channels <span class="op">*</span> <span class="dv">2</span>, init_channels <span class="op">*</span> <span class="dv">4</span>)  <span class="co"># 32x64 -&gt; 16x32</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.blocks <span class="op">=</span> nn.Sequential(block1, block2)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.classifier <span class="op">=</span> nn.Sequential(</span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>            nn.AdaptiveAvgPool2d((<span class="dv">4</span>, <span class="dv">4</span>)),</span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>            nn.Flatten(),</span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>            nn.Linear(init_channels <span class="op">*</span> <span class="dv">4</span> <span class="op">*</span> <span class="dv">4</span> <span class="op">*</span> <span class="dv">4</span>, <span class="dv">1</span>),</span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> _block(<span class="va">self</span>, in_channels, out_channels):</span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> nn.Sequential(</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>            nn.Conv2d(in_channels, out_channels, kernel_size<span class="op">=</span><span class="dv">3</span>, stride<span class="op">=</span><span class="dv">2</span>, padding<span class="op">=</span><span class="dv">1</span>),</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>            nn.BatchNorm2d(out_channels),</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>            nn.LeakyReLU(<span class="fl">0.2</span>, inplace<span class="op">=</span><span class="va">True</span>),</span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>        )</span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> forward(<span class="va">self</span>, img):</span>
+<span id="cb12-26"><a href="#cb12-26" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.initial_conv(img)</span>
+<span id="cb12-27"><a href="#cb12-27" aria-hidden="true" tabindex="-1"></a>        x <span class="op">=</span> <span class="va">self</span>.blocks(x)</span>
+<span id="cb12-28"><a href="#cb12-28" aria-hidden="true" tabindex="-1"></a>        out <span class="op">=</span> <span class="va">self</span>.classifier(x)</span>
+<span id="cb12-29"><a href="#cb12-29" aria-hidden="true" tabindex="-1"></a>        <span class="cf">return</span> out</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-19" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:38.616445Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:38.616287Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:38.619848Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:38.618963Z&quot;}}" data-execution_count="12">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> create_batch(images_folder):</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>    images <span class="op">=</span> []</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> image_file <span class="kw">in</span> os.listdir(images_folder):</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>        image <span class="op">=</span> kornia.image.image_to_tensor(np.array(Image.<span class="bu">open</span>(os.path.join(images_folder, image_file)).convert(<span class="st">"RGB"</span>)))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>        image <span class="op">=</span> (image.<span class="bu">float</span>() <span class="op">/</span> <span class="fl">127.5</span>) <span class="op">-</span> <span class="dv">1</span>  <span class="co"># normalizing to be in (-1, 1) as the generator output</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>        images.append(image)</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>    batch <span class="op">=</span> torch.stack(images, dim<span class="op">=</span><span class="dv">0</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> batch</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<div id="cell-20" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:38.621365Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:38.621204Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:39.779451Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:39.778462Z&quot;}}" data-outputid="080b5600-5ccc-4393-99d0-45b34ecfdc79" data-execution_count="13">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb14"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>device <span class="op">=</span> torch.device(<span class="st">"cuda:0"</span> <span class="cf">if</span> torch.cuda.is_available() <span class="cf">else</span> <span class="st">"cpu"</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>G <span class="op">=</span> Generator(lat_dim<span class="op">=</span><span class="dv">64</span>).to(device)</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>D <span class="op">=</span> Discriminator().to(device)</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>opt_G <span class="op">=</span> torch.optim.Adam(G.parameters(), lr<span class="op">=</span><span class="fl">2e-4</span>, betas<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">0.999</span>))</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>opt_D <span class="op">=</span> torch.optim.Adam(D.parameters(), lr<span class="op">=</span><span class="fl">36e-7</span>, betas<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">0.999</span>))</span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>criterion <span class="op">=</span> nn.BCEWithLogitsLoss()</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>real_images <span class="op">=</span> create_batch(<span class="st">"pandas"</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>real_images <span class="op">=</span> real_images.to(device)</span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>real_labels <span class="op">=</span> torch.ones(real_images.size(<span class="dv">0</span>), <span class="dv">1</span>).to(device)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>fake_labels <span class="op">=</span> torch.zeros(real_images.size(<span class="dv">0</span>), <span class="dv">1</span>).to(device)</span>
+<span id="cb14-15"><a href="#cb14-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-16"><a href="#cb14-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-17"><a href="#cb14-17" aria-hidden="true" tabindex="-1"></a>z <span class="op">=</span> torch.randn(<span class="dv">4</span>, <span class="dv">64</span>).to(device)</span>
+<span id="cb14-18"><a href="#cb14-18" aria-hidden="true" tabindex="-1"></a>fake_images <span class="op">=</span> G(z)</span>
+<span id="cb14-19"><a href="#cb14-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(fake_images.shape)</span>
+<span id="cb14-20"><a href="#cb14-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-21"><a href="#cb14-21" aria-hidden="true" tabindex="-1"></a>output <span class="op">=</span> D(fake_images)</span>
+<span id="cb14-22"><a href="#cb14-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(output.shape)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>torch.Size([4, 3, 64, 128])
+torch.Size([4, 1])</code></pre>
+</div>
+</div>
+<p>given the nature of the experiment we’re running: looping on a single batch of size 16<br>
+- adjustment speed is set to a slightly high value - <code>p</code> is updated each step - target real accuracy for the <em>Discriminator</em> to maintain is 0.6 - the exponentially moving average lambda set to <code>0.5</code> to have an observable evolution of <code>p</code> over relatively few steps - the images are 64 x 128, not square, so instead of the default augmentations we pass the same list with half turns in place of quarter turns</p>
+<div id="cell-22" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:39.781665Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:39.781358Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:03:39.789901Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:03:39.789154Z&quot;}}" data-execution_count="14">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb16"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>ada <span class="op">=</span> AdaptiveDiscriminatorAugmentation(</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a>    K.RandomHorizontalFlip(p<span class="op">=</span><span class="fl">1.0</span>),</span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>    K.RandomRotation90(times<span class="op">=</span>(<span class="dv">2</span>, <span class="dv">2</span>), p<span class="op">=</span><span class="fl">0.5</span>),</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>    K.RandomErasing(scale<span class="op">=</span>(<span class="fl">0.02</span>, <span class="fl">0.33</span>), ratio<span class="op">=</span>(<span class="fl">0.3</span>, <span class="fl">3.3</span>), p<span class="op">=</span><span class="fl">0.9</span>),</span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a>    K.RandomAffine(degrees<span class="op">=</span><span class="dv">10</span>, translate<span class="op">=</span>(<span class="fl">0.1</span>, <span class="fl">0.1</span>), scale<span class="op">=</span>(<span class="fl">0.9</span>, <span class="fl">1.1</span>), p<span class="op">=</span><span class="fl">1.0</span>),</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a>    K.ColorJitter(brightness<span class="op">=</span><span class="fl">0.2</span>, contrast<span class="op">=</span><span class="fl">0.2</span>, saturation<span class="op">=</span><span class="fl">0.2</span>, hue<span class="op">=</span><span class="fl">0.1</span>, p<span class="op">=</span><span class="fl">1.0</span>),</span>
+<span id="cb16-7"><a href="#cb16-7" aria-hidden="true" tabindex="-1"></a>    K.RandomGaussianNoise(std<span class="op">=</span><span class="fl">0.1</span>, p<span class="op">=</span><span class="fl">1.0</span>),</span>
+<span id="cb16-8"><a href="#cb16-8" aria-hidden="true" tabindex="-1"></a>    adjustment_speed<span class="op">=</span><span class="fl">0.05</span>,</span>
+<span id="cb16-9"><a href="#cb16-9" aria-hidden="true" tabindex="-1"></a>    update_every<span class="op">=</span><span class="dv">1</span>,</span>
+<span id="cb16-10"><a href="#cb16-10" aria-hidden="true" tabindex="-1"></a>    target_real_acc<span class="op">=</span><span class="fl">0.6</span>,</span>
+<span id="cb16-11"><a href="#cb16-11" aria-hidden="true" tabindex="-1"></a>    ema_lambda<span class="op">=</span><span class="fl">0.5</span>,</span>
+<span id="cb16-12"><a href="#cb16-12" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>in the training loop we apply ADA on both generated and real images, yet we only pass the current <code>real_acc</code> value once per step: we update <code>p</code> once per step (eather with real or generated images)</p>
+<div id="cell-24" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:03:39.791757Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:03:39.791570Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:06:04.883208Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:06:04.882298Z&quot;}}" data-outputid="da5e9412-8870-40ff-f9e3-4577a345da33" data-execution_count="15">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>lat_dim <span class="op">=</span> <span class="dv">64</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="st">"cuda"</span> <span class="kw">in</span> device.<span class="bu">type</span>:</span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>    epochs <span class="op">=</span> <span class="dv">480</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span>:</span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>    epochs <span class="op">=</span> <span class="dv">100</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>real_acc <span class="op">=</span> <span class="va">None</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>real_acc_history <span class="op">=</span> []</span>
+<span id="cb17-9"><a href="#cb17-9" aria-hidden="true" tabindex="-1"></a>ada_p_history <span class="op">=</span> []</span>
+<span id="cb17-10"><a href="#cb17-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-11"><a href="#cb17-11" aria-hidden="true" tabindex="-1"></a>pbar <span class="op">=</span> tqdm(<span class="bu">range</span>(<span class="dv">1</span>, epochs <span class="op">+</span> <span class="dv">1</span>))</span>
+<span id="cb17-12"><a href="#cb17-12" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> epoch <span class="kw">in</span> pbar:</span>
+<span id="cb17-13"><a href="#cb17-13" aria-hidden="true" tabindex="-1"></a>    opt_D.zero_grad()</span>
+<span id="cb17-14"><a href="#cb17-14" aria-hidden="true" tabindex="-1"></a>    opt_G.zero_grad()</span>
+<span id="cb17-15"><a href="#cb17-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-16"><a href="#cb17-16" aria-hidden="true" tabindex="-1"></a>    perm <span class="op">=</span> torch.randperm(real_images.size(<span class="dv">0</span>))</span>
+<span id="cb17-17"><a href="#cb17-17" aria-hidden="true" tabindex="-1"></a>    real_imgs <span class="op">=</span> real_images[perm].to(device)</span>
+<span id="cb17-18"><a href="#cb17-18" aria-hidden="true" tabindex="-1"></a>    real_imgs <span class="op">=</span> ada(real_imgs)</span>
+<span id="cb17-19"><a href="#cb17-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-20"><a href="#cb17-20" aria-hidden="true" tabindex="-1"></a>    real_logits <span class="op">=</span> D(real_imgs)</span>
+<span id="cb17-21"><a href="#cb17-21" aria-hidden="true" tabindex="-1"></a>    loss_real <span class="op">=</span> criterion(real_logits, real_labels)</span>
+<span id="cb17-22"><a href="#cb17-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-23"><a href="#cb17-23" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Discriminator step</span></span>
+<span id="cb17-24"><a href="#cb17-24" aria-hidden="true" tabindex="-1"></a>    noise <span class="op">=</span> torch.randn(real_imgs.size(<span class="dv">0</span>), lat_dim).to(device)</span>
+<span id="cb17-25"><a href="#cb17-25" aria-hidden="true" tabindex="-1"></a>    fake_imgs <span class="op">=</span> G(noise)</span>
+<span id="cb17-26"><a href="#cb17-26" aria-hidden="true" tabindex="-1"></a>    fake_imgs <span class="op">=</span> ada(fake_imgs, real_acc<span class="op">=</span>real_acc)</span>
+<span id="cb17-27"><a href="#cb17-27" aria-hidden="true" tabindex="-1"></a>    fake_logits <span class="op">=</span> D(fake_imgs.detach())</span>
+<span id="cb17-28"><a href="#cb17-28" aria-hidden="true" tabindex="-1"></a>    loss_fake <span class="op">=</span> criterion(fake_logits, fake_labels)</span>
+<span id="cb17-29"><a href="#cb17-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-30"><a href="#cb17-30" aria-hidden="true" tabindex="-1"></a>    D_loss <span class="op">=</span> loss_real <span class="op">+</span> loss_fake</span>
+<span id="cb17-31"><a href="#cb17-31" aria-hidden="true" tabindex="-1"></a>    D_loss.backward()</span>
+<span id="cb17-32"><a href="#cb17-32" aria-hidden="true" tabindex="-1"></a>    opt_D.step()</span>
+<span id="cb17-33"><a href="#cb17-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-34"><a href="#cb17-34" aria-hidden="true" tabindex="-1"></a>    fake_acc <span class="op">=</span> (fake_logits <span class="op">&lt;</span> <span class="dv">0</span>).<span class="bu">float</span>().mean().item()</span>
+<span id="cb17-35"><a href="#cb17-35" aria-hidden="true" tabindex="-1"></a>    real_acc <span class="op">=</span> (real_logits <span class="op">&gt;</span> <span class="dv">0</span>).<span class="bu">float</span>().mean().item()</span>
+<span id="cb17-36"><a href="#cb17-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-37"><a href="#cb17-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Generator step</span></span>
+<span id="cb17-38"><a href="#cb17-38" aria-hidden="true" tabindex="-1"></a>    pred_fake <span class="op">=</span> D(fake_imgs)</span>
+<span id="cb17-39"><a href="#cb17-39" aria-hidden="true" tabindex="-1"></a>    G_loss <span class="op">=</span> criterion(pred_fake, real_labels)</span>
+<span id="cb17-40"><a href="#cb17-40" aria-hidden="true" tabindex="-1"></a>    G_loss.backward()</span>
+<span id="cb17-41"><a href="#cb17-41" aria-hidden="true" tabindex="-1"></a>    opt_G.step()</span>
+<span id="cb17-42"><a href="#cb17-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-43"><a href="#cb17-43" aria-hidden="true" tabindex="-1"></a>    real_acc_history.append(real_acc)</span>
+<span id="cb17-44"><a href="#cb17-44" aria-hidden="true" tabindex="-1"></a>    ada_p_history.append(ada.p)</span>
+<span id="cb17-45"><a href="#cb17-45" aria-hidden="true" tabindex="-1"></a>    pbar.set_postfix(</span>
+<span id="cb17-46"><a href="#cb17-46" aria-hidden="true" tabindex="-1"></a>        D_loss<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>D_loss<span class="sc">.</span>item()<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb17-47"><a href="#cb17-47" aria-hidden="true" tabindex="-1"></a>        G_loss<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>G_loss<span class="sc">.</span>item()<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb17-48"><a href="#cb17-48" aria-hidden="true" tabindex="-1"></a>        real_acc<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>real_acc<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb17-49"><a href="#cb17-49" aria-hidden="true" tabindex="-1"></a>        fake_acc<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>fake_acc<span class="sc">:.4f}</span><span class="ss">"</span>,</span>
+<span id="cb17-50"><a href="#cb17-50" aria-hidden="true" tabindex="-1"></a>        p<span class="op">=</span>ada.p,</span>
+<span id="cb17-51"><a href="#cb17-51" aria-hidden="true" tabindex="-1"></a>    )</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+  0%|          | 0/100 [00:00&lt;?, ?it/s]
+  0%|          | 0/100 [00:01&lt;?, ?it/s, D_loss=1.4390, G_loss=0.7775, fake_acc=0.6250, p=1e-5, real_acc=0.0625]
+  1%|          | 1/100 [00:01&lt;02:30,  1.52s/it, D_loss=1.4390, G_loss=0.7775, fake_acc=0.6250, p=1e-5, real_acc=0.0625]
+  1%|          | 1/100 [00:03&lt;02:30,  1.52s/it, D_loss=1.5058, G_loss=0.6956, fake_acc=0.5000, p=0, real_acc=0.0625]   
+  2%|▏         | 2/100 [00:03&lt;02:28,  1.51s/it, D_loss=1.5058, G_loss=0.6956, fake_acc=0.5000, p=0, real_acc=0.0625]
+  2%|▏         | 2/100 [00:04&lt;02:28,  1.51s/it, D_loss=1.4899, G_loss=0.7120, fake_acc=0.5625, p=0, real_acc=0.0625]
+  3%|▎         | 3/100 [00:04&lt;02:26,  1.51s/it, D_loss=1.4899, G_loss=0.7120, fake_acc=0.5625, p=0, real_acc=0.0625]
+  3%|▎         | 3/100 [00:06&lt;02:26,  1.51s/it, D_loss=1.5354, G_loss=0.6659, fake_acc=0.3750, p=0, real_acc=0.1250]
+  4%|▍         | 4/100 [00:06&lt;02:25,  1.52s/it, D_loss=1.5354, G_loss=0.6659, fake_acc=0.3750, p=0, real_acc=0.1250]
+  4%|▍         | 4/100 [00:07&lt;02:25,  1.52s/it, D_loss=1.5548, G_loss=0.6370, fake_acc=0.1875, p=0, real_acc=0.1250]
+  5%|▌         | 5/100 [00:07&lt;02:25,  1.53s/it, D_loss=1.5548, G_loss=0.6370, fake_acc=0.1875, p=0, real_acc=0.1250]
+  5%|▌         | 5/100 [00:09&lt;02:25,  1.53s/it, D_loss=1.5685, G_loss=0.6187, fake_acc=0.1250, p=0, real_acc=0.1250]
+  6%|▌         | 6/100 [00:09&lt;02:26,  1.56s/it, D_loss=1.5685, G_loss=0.6187, fake_acc=0.1250, p=0, real_acc=0.1250]
+  6%|▌         | 6/100 [00:10&lt;02:26,  1.56s/it, D_loss=1.5743, G_loss=0.6212, fake_acc=0.3125, p=0, real_acc=0.1875]
+  7%|▋         | 7/100 [00:10&lt;02:22,  1.53s/it, D_loss=1.5743, G_loss=0.6212, fake_acc=0.3125, p=0, real_acc=0.1875]
+  7%|▋         | 7/100 [00:12&lt;02:22,  1.53s/it, D_loss=1.5735, G_loss=0.6129, fake_acc=0.1250, p=0, real_acc=0.1875]
+  8%|▊         | 8/100 [00:12&lt;02:18,  1.51s/it, D_loss=1.5735, G_loss=0.6129, fake_acc=0.1250, p=0, real_acc=0.1875]
+  8%|▊         | 8/100 [00:13&lt;02:18,  1.51s/it, D_loss=1.5901, G_loss=0.6011, fake_acc=0.2500, p=0, real_acc=0.1875]
+  9%|▉         | 9/100 [00:13&lt;02:16,  1.50s/it, D_loss=1.5901, G_loss=0.6011, fake_acc=0.2500, p=0, real_acc=0.1875]
+  9%|▉         | 9/100 [00:15&lt;02:16,  1.50s/it, D_loss=1.5894, G_loss=0.5905, fake_acc=0.1875, p=0, real_acc=0.1875]
+ 10%|█         | 10/100 [00:15&lt;02:14,  1.49s/it, D_loss=1.5894, G_loss=0.5905, fake_acc=0.1875, p=0, real_acc=0.1875]
+ 10%|█         | 10/100 [00:16&lt;02:14,  1.49s/it, D_loss=1.5638, G_loss=0.6053, fake_acc=0.1875, p=0, real_acc=0.2500]
+ 11%|█         | 11/100 [00:16&lt;02:10,  1.46s/it, D_loss=1.5638, G_loss=0.6053, fake_acc=0.1875, p=0, real_acc=0.2500]
+ 11%|█         | 11/100 [00:17&lt;02:10,  1.46s/it, D_loss=1.5850, G_loss=0.5872, fake_acc=0.1875, p=0, real_acc=0.3125]
+ 12%|█▏        | 12/100 [00:17&lt;02:08,  1.46s/it, D_loss=1.5850, G_loss=0.5872, fake_acc=0.1875, p=0, real_acc=0.3125]
+ 12%|█▏        | 12/100 [00:19&lt;02:08,  1.46s/it, D_loss=1.5954, G_loss=0.5792, fake_acc=0.1875, p=0, real_acc=0.3125]
+ 13%|█▎        | 13/100 [00:19&lt;02:07,  1.47s/it, D_loss=1.5954, G_loss=0.5792, fake_acc=0.1875, p=0, real_acc=0.3125]
+ 13%|█▎        | 13/100 [00:20&lt;02:07,  1.47s/it, D_loss=1.5814, G_loss=0.5738, fake_acc=0.0625, p=0, real_acc=0.3750]
+ 14%|█▍        | 14/100 [00:20&lt;02:06,  1.47s/it, D_loss=1.5814, G_loss=0.5738, fake_acc=0.0625, p=0, real_acc=0.3750]
+ 14%|█▍        | 14/100 [00:22&lt;02:06,  1.47s/it, D_loss=1.5905, G_loss=0.5743, fake_acc=0.1250, p=0, real_acc=0.3750]
+ 15%|█▌        | 15/100 [00:22&lt;02:06,  1.48s/it, D_loss=1.5905, G_loss=0.5743, fake_acc=0.1250, p=0, real_acc=0.3750]
+ 15%|█▌        | 15/100 [00:23&lt;02:06,  1.48s/it, D_loss=1.5646, G_loss=0.5779, fake_acc=0.0625, p=0, real_acc=0.4375]
+ 16%|█▌        | 16/100 [00:23&lt;02:04,  1.49s/it, D_loss=1.5646, G_loss=0.5779, fake_acc=0.0625, p=0, real_acc=0.4375]
+ 16%|█▌        | 16/100 [00:25&lt;02:04,  1.49s/it, D_loss=1.5754, G_loss=0.5682, fake_acc=0.0625, p=0, real_acc=0.4375]
+ 17%|█▋        | 17/100 [00:25&lt;02:04,  1.50s/it, D_loss=1.5754, G_loss=0.5682, fake_acc=0.0625, p=0, real_acc=0.4375]
+ 17%|█▋        | 17/100 [00:26&lt;02:04,  1.50s/it, D_loss=1.6010, G_loss=0.5522, fake_acc=0.1250, p=0, real_acc=0.5000]
+ 18%|█▊        | 18/100 [00:26&lt;02:03,  1.50s/it, D_loss=1.6010, G_loss=0.5522, fake_acc=0.1250, p=0, real_acc=0.5000]
+ 18%|█▊        | 18/100 [00:28&lt;02:03,  1.50s/it, D_loss=1.6218, G_loss=0.5377, fake_acc=0.1250, p=0, real_acc=0.5625]
+ 19%|█▉        | 19/100 [00:28&lt;02:00,  1.48s/it, D_loss=1.6218, G_loss=0.5377, fake_acc=0.1250, p=0, real_acc=0.5625]
+ 19%|█▉        | 19/100 [00:29&lt;02:00,  1.48s/it, D_loss=1.5728, G_loss=0.5610, fake_acc=0.0625, p=0, real_acc=0.6250]
+ 20%|██        | 20/100 [00:29&lt;01:59,  1.49s/it, D_loss=1.5728, G_loss=0.5610, fake_acc=0.0625, p=0, real_acc=0.6250]
+ 20%|██        | 20/100 [00:31&lt;01:59,  1.49s/it, D_loss=1.5496, G_loss=0.5854, fake_acc=0.1250, p=0, real_acc=0.6250]
+ 21%|██        | 21/100 [00:31&lt;01:56,  1.48s/it, D_loss=1.5496, G_loss=0.5854, fake_acc=0.1250, p=0, real_acc=0.6250]
+ 21%|██        | 21/100 [00:32&lt;01:56,  1.48s/it, D_loss=1.5515, G_loss=0.5725, fake_acc=0.1250, p=0, real_acc=0.6250]
+ 22%|██▏       | 22/100 [00:32&lt;01:55,  1.48s/it, D_loss=1.5515, G_loss=0.5725, fake_acc=0.1250, p=0, real_acc=0.6250]
+ 22%|██▏       | 22/100 [00:34&lt;01:55,  1.48s/it, D_loss=1.5042, G_loss=0.6141, fake_acc=0.2500, p=0.05, real_acc=0.6250]
+ 23%|██▎       | 23/100 [00:34&lt;01:55,  1.49s/it, D_loss=1.5042, G_loss=0.6141, fake_acc=0.2500, p=0.05, real_acc=0.6250]
+ 23%|██▎       | 23/100 [00:35&lt;01:55,  1.49s/it, D_loss=1.4712, G_loss=0.6353, fake_acc=0.4375, p=0.1, real_acc=0.6250] 
+ 24%|██▍       | 24/100 [00:35&lt;01:52,  1.49s/it, D_loss=1.4712, G_loss=0.6353, fake_acc=0.4375, p=0.1, real_acc=0.6250]
+ 24%|██▍       | 24/100 [00:37&lt;01:52,  1.49s/it, D_loss=1.5770, G_loss=0.5631, fake_acc=0.0000, p=0.15, real_acc=0.3750]
+ 25%|██▌       | 25/100 [00:37&lt;01:50,  1.48s/it, D_loss=1.5770, G_loss=0.5631, fake_acc=0.0000, p=0.15, real_acc=0.3750]
+ 25%|██▌       | 25/100 [00:38&lt;01:50,  1.48s/it, D_loss=1.5570, G_loss=0.5753, fake_acc=0.1875, p=0.1, real_acc=0.5625] 
+ 26%|██▌       | 26/100 [00:38&lt;01:46,  1.44s/it, D_loss=1.5570, G_loss=0.5753, fake_acc=0.1875, p=0.1, real_acc=0.5625]
+ 26%|██▌       | 26/100 [00:40&lt;01:46,  1.44s/it, D_loss=1.5848, G_loss=0.5602, fake_acc=0.1250, p=0.05, real_acc=0.5000]
+ 27%|██▋       | 27/100 [00:40&lt;01:46,  1.46s/it, D_loss=1.5848, G_loss=0.5602, fake_acc=0.1250, p=0.05, real_acc=0.5000]
+ 27%|██▋       | 27/100 [00:41&lt;01:46,  1.46s/it, D_loss=1.5588, G_loss=0.5568, fake_acc=0.1875, p=1.39e-17, real_acc=0.6250]
+ 28%|██▊       | 28/100 [00:41&lt;01:43,  1.44s/it, D_loss=1.5588, G_loss=0.5568, fake_acc=0.1875, p=1.39e-17, real_acc=0.6250]
+ 28%|██▊       | 28/100 [00:42&lt;01:43,  1.44s/it, D_loss=1.6025, G_loss=0.5209, fake_acc=0.0000, p=0, real_acc=0.6250]       
+ 29%|██▉       | 29/100 [00:42&lt;01:41,  1.43s/it, D_loss=1.6025, G_loss=0.5209, fake_acc=0.0000, p=0, real_acc=0.6250]
+ 29%|██▉       | 29/100 [00:44&lt;01:41,  1.43s/it, D_loss=1.5544, G_loss=0.5541, fake_acc=0.0625, p=0, real_acc=0.6250]
+ 30%|███       | 30/100 [00:44&lt;01:38,  1.41s/it, D_loss=1.5544, G_loss=0.5541, fake_acc=0.0625, p=0, real_acc=0.6250]
+ 30%|███       | 30/100 [00:45&lt;01:38,  1.41s/it, D_loss=1.5238, G_loss=0.5768, fake_acc=0.1250, p=0.05, real_acc=0.6250]
+ 31%|███       | 31/100 [00:45&lt;01:38,  1.43s/it, D_loss=1.5238, G_loss=0.5768, fake_acc=0.1250, p=0.05, real_acc=0.6250]
+ 31%|███       | 31/100 [00:47&lt;01:38,  1.43s/it, D_loss=1.4987, G_loss=0.5973, fake_acc=0.3125, p=0.1, real_acc=0.6250] 
+ 32%|███▏      | 32/100 [00:47&lt;01:38,  1.44s/it, D_loss=1.4987, G_loss=0.5973, fake_acc=0.3125, p=0.1, real_acc=0.6250]
+ 32%|███▏      | 32/100 [00:48&lt;01:38,  1.44s/it, D_loss=1.4194, G_loss=0.6599, fake_acc=0.3125, p=0.15, real_acc=0.6875]
+ 33%|███▎      | 33/100 [00:48&lt;01:36,  1.44s/it, D_loss=1.4194, G_loss=0.6599, fake_acc=0.3125, p=0.15, real_acc=0.6875]
+ 33%|███▎      | 33/100 [00:50&lt;01:36,  1.44s/it, D_loss=1.5464, G_loss=0.5725, fake_acc=0.1875, p=0.2, real_acc=0.6875] 
+ 34%|███▍      | 34/100 [00:50&lt;01:34,  1.43s/it, D_loss=1.5464, G_loss=0.5725, fake_acc=0.1875, p=0.2, real_acc=0.6875]
+ 34%|███▍      | 34/100 [00:51&lt;01:34,  1.43s/it, D_loss=1.5331, G_loss=0.5719, fake_acc=0.0625, p=0.25, real_acc=0.5625]
+ 35%|███▌      | 35/100 [00:51&lt;01:34,  1.45s/it, D_loss=1.5331, G_loss=0.5719, fake_acc=0.0625, p=0.25, real_acc=0.5625]
+ 35%|███▌      | 35/100 [00:53&lt;01:34,  1.45s/it, D_loss=1.5051, G_loss=0.6004, fake_acc=0.3125, p=0.3, real_acc=0.5000] 
+ 36%|███▌      | 36/100 [00:53&lt;01:32,  1.45s/it, D_loss=1.5051, G_loss=0.6004, fake_acc=0.3125, p=0.3, real_acc=0.5000]
+ 36%|███▌      | 36/100 [00:54&lt;01:32,  1.45s/it, D_loss=1.5142, G_loss=0.6173, fake_acc=0.3125, p=0.25, real_acc=0.5000]
+ 37%|███▋      | 37/100 [00:54&lt;01:31,  1.45s/it, D_loss=1.5142, G_loss=0.6173, fake_acc=0.3125, p=0.25, real_acc=0.5000]
+ 37%|███▋      | 37/100 [00:55&lt;01:31,  1.45s/it, D_loss=1.4943, G_loss=0.6034, fake_acc=0.3125, p=0.2, real_acc=0.6250] 
+ 38%|███▊      | 38/100 [00:55&lt;01:30,  1.46s/it, D_loss=1.4943, G_loss=0.6034, fake_acc=0.3125, p=0.2, real_acc=0.6250]
+ 38%|███▊      | 38/100 [00:57&lt;01:30,  1.46s/it, D_loss=1.5369, G_loss=0.5750, fake_acc=0.1250, p=0.15, real_acc=0.5000]
+ 39%|███▉      | 39/100 [00:57&lt;01:29,  1.47s/it, D_loss=1.5369, G_loss=0.5750, fake_acc=0.1250, p=0.15, real_acc=0.5000]
+ 39%|███▉      | 39/100 [00:58&lt;01:29,  1.47s/it, D_loss=1.5625, G_loss=0.5436, fake_acc=0.1250, p=0.1, real_acc=0.6250] 
+ 40%|████      | 40/100 [00:58&lt;01:27,  1.46s/it, D_loss=1.5625, G_loss=0.5436, fake_acc=0.1250, p=0.1, real_acc=0.6250]
+ 40%|████      | 40/100 [01:00&lt;01:27,  1.46s/it, D_loss=1.5122, G_loss=0.5631, fake_acc=0.0625, p=0.05, real_acc=0.6875]
+ 41%|████      | 41/100 [01:00&lt;01:24,  1.44s/it, D_loss=1.5122, G_loss=0.5631, fake_acc=0.0625, p=0.05, real_acc=0.6875]
+ 41%|████      | 41/100 [01:01&lt;01:24,  1.44s/it, D_loss=1.5062, G_loss=0.5780, fake_acc=0.1250, p=0.1, real_acc=0.6875] 
+ 42%|████▏     | 42/100 [01:01&lt;01:23,  1.43s/it, D_loss=1.5062, G_loss=0.5780, fake_acc=0.1250, p=0.1, real_acc=0.6875]
+ 42%|████▏     | 42/100 [01:03&lt;01:23,  1.43s/it, D_loss=1.4814, G_loss=0.5938, fake_acc=0.1250, p=0.15, real_acc=0.6875]
+ 43%|████▎     | 43/100 [01:03&lt;01:21,  1.43s/it, D_loss=1.4814, G_loss=0.5938, fake_acc=0.1250, p=0.15, real_acc=0.6875]
+ 43%|████▎     | 43/100 [01:04&lt;01:21,  1.43s/it, D_loss=1.5261, G_loss=0.5739, fake_acc=0.1250, p=0.2, real_acc=0.5625] 
+ 44%|████▍     | 44/100 [01:04&lt;01:19,  1.41s/it, D_loss=1.5261, G_loss=0.5739, fake_acc=0.1250, p=0.2, real_acc=0.5625]
+ 44%|████▍     | 44/100 [01:05&lt;01:19,  1.41s/it, D_loss=1.4337, G_loss=0.6538, fake_acc=0.5625, p=0.25, real_acc=0.5000]
+ 45%|████▌     | 45/100 [01:05&lt;01:17,  1.41s/it, D_loss=1.4337, G_loss=0.6538, fake_acc=0.5625, p=0.25, real_acc=0.5000]
+ 45%|████▌     | 45/100 [01:07&lt;01:17,  1.41s/it, D_loss=1.5516, G_loss=0.5571, fake_acc=0.1250, p=0.2, real_acc=0.6250] 
+ 46%|████▌     | 46/100 [01:07&lt;01:15,  1.39s/it, D_loss=1.5516, G_loss=0.5571, fake_acc=0.1250, p=0.2, real_acc=0.6250]
+ 46%|████▌     | 46/100 [01:08&lt;01:15,  1.39s/it, D_loss=1.5110, G_loss=0.5781, fake_acc=0.1250, p=0.15, real_acc=0.5625]
+ 47%|████▋     | 47/100 [01:08&lt;01:15,  1.43s/it, D_loss=1.5110, G_loss=0.5781, fake_acc=0.1250, p=0.15, real_acc=0.5625]
+ 47%|████▋     | 47/100 [01:10&lt;01:15,  1.43s/it, D_loss=1.5613, G_loss=0.5572, fake_acc=0.1250, p=0.1, real_acc=0.5000] 
+ 48%|████▊     | 48/100 [01:10&lt;01:14,  1.43s/it, D_loss=1.5613, G_loss=0.5572, fake_acc=0.1250, p=0.1, real_acc=0.5000]
+ 48%|████▊     | 48/100 [01:11&lt;01:14,  1.43s/it, D_loss=1.5246, G_loss=0.5472, fake_acc=0.1250, p=0.05, real_acc=0.7500]
+ 49%|████▉     | 49/100 [01:11&lt;01:12,  1.43s/it, D_loss=1.5246, G_loss=0.5472, fake_acc=0.1250, p=0.05, real_acc=0.7500]
+ 49%|████▉     | 49/100 [01:13&lt;01:12,  1.43s/it, D_loss=1.5146, G_loss=0.5656, fake_acc=0.1250, p=0.1, real_acc=0.6875] 
+ 50%|█████     | 50/100 [01:13&lt;01:11,  1.42s/it, D_loss=1.5146, G_loss=0.5656, fake_acc=0.1250, p=0.1, real_acc=0.6875]
+ 50%|█████     | 50/100 [01:14&lt;01:11,  1.42s/it, D_loss=1.4781, G_loss=0.5855, fake_acc=0.1875, p=0.15, real_acc=0.6875]
+ 51%|█████     | 51/100 [01:14&lt;01:09,  1.41s/it, D_loss=1.4781, G_loss=0.5855, fake_acc=0.1875, p=0.15, real_acc=0.6875]
+ 51%|█████     | 51/100 [01:15&lt;01:09,  1.41s/it, D_loss=1.5161, G_loss=0.5836, fake_acc=0.1250, p=0.2, real_acc=0.5000] 
+ 52%|█████▏    | 52/100 [01:15&lt;01:08,  1.43s/it, D_loss=1.5161, G_loss=0.5836, fake_acc=0.1250, p=0.2, real_acc=0.5000]
+ 52%|█████▏    | 52/100 [01:17&lt;01:08,  1.43s/it, D_loss=1.5448, G_loss=0.5352, fake_acc=0.0000, p=0.15, real_acc=0.6250]
+ 53%|█████▎    | 53/100 [01:17&lt;01:06,  1.42s/it, D_loss=1.5448, G_loss=0.5352, fake_acc=0.0000, p=0.15, real_acc=0.6250]
+ 53%|█████▎    | 53/100 [01:18&lt;01:06,  1.42s/it, D_loss=1.5244, G_loss=0.5654, fake_acc=0.1250, p=0.2, real_acc=0.6875] 
+ 54%|█████▍    | 54/100 [01:18&lt;01:05,  1.43s/it, D_loss=1.5244, G_loss=0.5654, fake_acc=0.1250, p=0.2, real_acc=0.6875]
+ 54%|█████▍    | 54/100 [01:20&lt;01:05,  1.43s/it, D_loss=1.5076, G_loss=0.5717, fake_acc=0.1250, p=0.25, real_acc=0.6250]
+ 55%|█████▌    | 55/100 [01:20&lt;01:04,  1.44s/it, D_loss=1.5076, G_loss=0.5717, fake_acc=0.1250, p=0.25, real_acc=0.6250]
+ 55%|█████▌    | 55/100 [01:21&lt;01:04,  1.44s/it, D_loss=1.4790, G_loss=0.6346, fake_acc=0.3750, p=0.3, real_acc=0.5625] 
+ 56%|█████▌    | 56/100 [01:21&lt;01:03,  1.45s/it, D_loss=1.4790, G_loss=0.6346, fake_acc=0.3750, p=0.3, real_acc=0.5625]
+ 56%|█████▌    | 56/100 [01:23&lt;01:03,  1.45s/it, D_loss=1.5278, G_loss=0.5735, fake_acc=0.1875, p=0.25, real_acc=0.6875]
+ 57%|█████▋    | 57/100 [01:23&lt;01:02,  1.46s/it, D_loss=1.5278, G_loss=0.5735, fake_acc=0.1875, p=0.25, real_acc=0.6875]
+ 57%|█████▋    | 57/100 [01:24&lt;01:02,  1.46s/it, D_loss=1.4883, G_loss=0.6170, fake_acc=0.3125, p=0.3, real_acc=0.6250] 
+ 58%|█████▊    | 58/100 [01:24&lt;01:01,  1.45s/it, D_loss=1.4883, G_loss=0.6170, fake_acc=0.3125, p=0.3, real_acc=0.6250]
+ 58%|█████▊    | 58/100 [01:25&lt;01:01,  1.45s/it, D_loss=1.3974, G_loss=0.6498, fake_acc=0.3750, p=0.35, real_acc=0.6875]
+ 59%|█████▉    | 59/100 [01:26&lt;00:58,  1.43s/it, D_loss=1.3974, G_loss=0.6498, fake_acc=0.3750, p=0.35, real_acc=0.6875]
+ 59%|█████▉    | 59/100 [01:27&lt;00:58,  1.43s/it, D_loss=1.4640, G_loss=0.6318, fake_acc=0.4375, p=0.4, real_acc=0.6250] 
+ 60%|██████    | 60/100 [01:27&lt;00:57,  1.44s/it, D_loss=1.4640, G_loss=0.6318, fake_acc=0.4375, p=0.4, real_acc=0.6250]
+ 60%|██████    | 60/100 [01:28&lt;00:57,  1.44s/it, D_loss=1.4239, G_loss=0.6720, fake_acc=0.5000, p=0.45, real_acc=0.5625]
+ 61%|██████    | 61/100 [01:28&lt;00:56,  1.45s/it, D_loss=1.4239, G_loss=0.6720, fake_acc=0.5000, p=0.45, real_acc=0.5625]
+ 61%|██████    | 61/100 [01:30&lt;00:56,  1.45s/it, D_loss=1.5432, G_loss=0.5684, fake_acc=0.0625, p=0.5, real_acc=0.3750] 
+ 62%|██████▏   | 62/100 [01:30&lt;00:54,  1.44s/it, D_loss=1.5432, G_loss=0.5684, fake_acc=0.0625, p=0.5, real_acc=0.3750]
+ 62%|██████▏   | 62/100 [01:31&lt;00:54,  1.44s/it, D_loss=1.5668, G_loss=0.5757, fake_acc=0.1875, p=0.45, real_acc=0.3750]
+ 63%|██████▎   | 63/100 [01:31&lt;00:52,  1.43s/it, D_loss=1.5668, G_loss=0.5757, fake_acc=0.1875, p=0.45, real_acc=0.3750]
+ 63%|██████▎   | 63/100 [01:33&lt;00:52,  1.43s/it, D_loss=1.5690, G_loss=0.5687, fake_acc=0.1875, p=0.4, real_acc=0.5625] 
+ 64%|██████▍   | 64/100 [01:33&lt;00:51,  1.43s/it, D_loss=1.5690, G_loss=0.5687, fake_acc=0.1875, p=0.4, real_acc=0.5625]
+ 64%|██████▍   | 64/100 [01:34&lt;00:51,  1.43s/it, D_loss=1.5452, G_loss=0.5860, fake_acc=0.3125, p=0.35, real_acc=0.3750]
+ 65%|██████▌   | 65/100 [01:34&lt;00:50,  1.43s/it, D_loss=1.5452, G_loss=0.5860, fake_acc=0.3125, p=0.35, real_acc=0.3750]
+ 65%|██████▌   | 65/100 [01:36&lt;00:50,  1.43s/it, D_loss=1.4716, G_loss=0.6074, fake_acc=0.2500, p=0.3, real_acc=0.6250] 
+ 66%|██████▌   | 66/100 [01:36&lt;00:49,  1.44s/it, D_loss=1.4716, G_loss=0.6074, fake_acc=0.2500, p=0.3, real_acc=0.6250]
+ 66%|██████▌   | 66/100 [01:37&lt;00:49,  1.44s/it, D_loss=1.5837, G_loss=0.5382, fake_acc=0.1875, p=0.25, real_acc=0.5000]
+ 67%|██████▋   | 67/100 [01:37&lt;00:47,  1.45s/it, D_loss=1.5837, G_loss=0.5382, fake_acc=0.1875, p=0.25, real_acc=0.5000]
+ 67%|██████▋   | 67/100 [01:39&lt;00:47,  1.45s/it, D_loss=1.5811, G_loss=0.5268, fake_acc=0.0000, p=0.2, real_acc=0.5625] 
+ 68%|██████▊   | 68/100 [01:39&lt;00:46,  1.46s/it, D_loss=1.5811, G_loss=0.5268, fake_acc=0.0000, p=0.2, real_acc=0.5625]
+ 68%|██████▊   | 68/100 [01:40&lt;00:46,  1.46s/it, D_loss=1.5134, G_loss=0.5986, fake_acc=0.3125, p=0.15, real_acc=0.4375]
+ 69%|██████▉   | 69/100 [01:40&lt;00:44,  1.45s/it, D_loss=1.5134, G_loss=0.5986, fake_acc=0.3125, p=0.15, real_acc=0.4375]
+ 69%|██████▉   | 69/100 [01:41&lt;00:44,  1.45s/it, D_loss=1.5549, G_loss=0.5656, fake_acc=0.1875, p=0.1, real_acc=0.6250] 
+ 70%|███████   | 70/100 [01:41&lt;00:43,  1.44s/it, D_loss=1.5549, G_loss=0.5656, fake_acc=0.1875, p=0.1, real_acc=0.6250]
+ 70%|███████   | 70/100 [01:43&lt;00:43,  1.44s/it, D_loss=1.5607, G_loss=0.5380, fake_acc=0.1250, p=0.05, real_acc=0.6250]
+ 71%|███████   | 71/100 [01:43&lt;00:41,  1.42s/it, D_loss=1.5607, G_loss=0.5380, fake_acc=0.1250, p=0.05, real_acc=0.6250]
+ 71%|███████   | 71/100 [01:44&lt;00:41,  1.42s/it, D_loss=1.5458, G_loss=0.5324, fake_acc=0.0000, p=1.39e-17, real_acc=0.6875]
+ 72%|███████▏  | 72/100 [01:44&lt;00:39,  1.41s/it, D_loss=1.5458, G_loss=0.5324, fake_acc=0.0000, p=1.39e-17, real_acc=0.6875]
+ 72%|███████▏  | 72/100 [01:46&lt;00:39,  1.41s/it, D_loss=1.5717, G_loss=0.5231, fake_acc=0.1250, p=0.05, real_acc=0.6875]    
+ 73%|███████▎  | 73/100 [01:46&lt;00:38,  1.42s/it, D_loss=1.5717, G_loss=0.5231, fake_acc=0.1250, p=0.05, real_acc=0.6875]
+ 73%|███████▎  | 73/100 [01:47&lt;00:38,  1.42s/it, D_loss=1.5513, G_loss=0.5537, fake_acc=0.0625, p=0.1, real_acc=0.5625] 
+ 74%|███████▍  | 74/100 [01:47&lt;00:36,  1.42s/it, D_loss=1.5513, G_loss=0.5537, fake_acc=0.0625, p=0.1, real_acc=0.5625]
+ 74%|███████▍  | 74/100 [01:48&lt;00:36,  1.42s/it, D_loss=1.4977, G_loss=0.5929, fake_acc=0.3125, p=0.15, real_acc=0.7500]
+ 75%|███████▌  | 75/100 [01:48&lt;00:35,  1.42s/it, D_loss=1.4977, G_loss=0.5929, fake_acc=0.3125, p=0.15, real_acc=0.7500]
+ 75%|███████▌  | 75/100 [01:50&lt;00:35,  1.42s/it, D_loss=1.5933, G_loss=0.5265, fake_acc=0.1250, p=0.2, real_acc=0.6875] 
+ 76%|███████▌  | 76/100 [01:50&lt;00:33,  1.40s/it, D_loss=1.5933, G_loss=0.5265, fake_acc=0.1250, p=0.2, real_acc=0.6875]
+ 76%|███████▌  | 76/100 [01:51&lt;00:33,  1.40s/it, D_loss=1.5883, G_loss=0.5327, fake_acc=0.1875, p=0.25, real_acc=0.6250]
+ 77%|███████▋  | 77/100 [01:51&lt;00:32,  1.39s/it, D_loss=1.5883, G_loss=0.5327, fake_acc=0.1875, p=0.25, real_acc=0.6250]
+ 77%|███████▋  | 77/100 [01:52&lt;00:32,  1.39s/it, D_loss=1.5840, G_loss=0.5346, fake_acc=0.1250, p=0.3, real_acc=0.5625] 
+ 78%|███████▊  | 78/100 [01:52&lt;00:30,  1.38s/it, D_loss=1.5840, G_loss=0.5346, fake_acc=0.1250, p=0.3, real_acc=0.5625]
+ 78%|███████▊  | 78/100 [01:54&lt;00:30,  1.38s/it, D_loss=1.4365, G_loss=0.6771, fake_acc=0.5625, p=0.35, real_acc=0.5000]
+ 79%|███████▉  | 79/100 [01:54&lt;00:29,  1.40s/it, D_loss=1.4365, G_loss=0.6771, fake_acc=0.5625, p=0.35, real_acc=0.5000]
+ 79%|███████▉  | 79/100 [01:55&lt;00:29,  1.40s/it, D_loss=1.5445, G_loss=0.5821, fake_acc=0.2500, p=0.3, real_acc=0.5000] 
+ 80%|████████  | 80/100 [01:55&lt;00:28,  1.41s/it, D_loss=1.5445, G_loss=0.5821, fake_acc=0.2500, p=0.3, real_acc=0.5000]
+ 80%|████████  | 80/100 [01:57&lt;00:28,  1.41s/it, D_loss=1.6200, G_loss=0.5425, fake_acc=0.1250, p=0.25, real_acc=0.3750]
+ 81%|████████  | 81/100 [01:57&lt;00:27,  1.42s/it, D_loss=1.6200, G_loss=0.5425, fake_acc=0.1250, p=0.25, real_acc=0.3750]
+ 81%|████████  | 81/100 [01:58&lt;00:27,  1.42s/it, D_loss=1.5345, G_loss=0.5865, fake_acc=0.2500, p=0.2, real_acc=0.5625] 
+ 82%|████████▏ | 82/100 [01:58&lt;00:25,  1.43s/it, D_loss=1.5345, G_loss=0.5865, fake_acc=0.2500, p=0.2, real_acc=0.5625]
+ 82%|████████▏ | 82/100 [02:00&lt;00:25,  1.43s/it, D_loss=1.4833, G_loss=0.6006, fake_acc=0.2500, p=0.15, real_acc=0.7500]
+ 83%|████████▎ | 83/100 [02:00&lt;00:24,  1.45s/it, D_loss=1.4833, G_loss=0.6006, fake_acc=0.2500, p=0.15, real_acc=0.7500]
+ 83%|████████▎ | 83/100 [02:01&lt;00:24,  1.45s/it, D_loss=1.5455, G_loss=0.5563, fake_acc=0.2500, p=0.2, real_acc=0.6875] 
+ 84%|████████▍ | 84/100 [02:01&lt;00:23,  1.45s/it, D_loss=1.5455, G_loss=0.5563, fake_acc=0.2500, p=0.2, real_acc=0.6875]
+ 84%|████████▍ | 84/100 [02:03&lt;00:23,  1.45s/it, D_loss=1.4240, G_loss=0.6548, fake_acc=0.5000, p=0.25, real_acc=0.6875]
+ 85%|████████▌ | 85/100 [02:03&lt;00:21,  1.46s/it, D_loss=1.4240, G_loss=0.6548, fake_acc=0.5000, p=0.25, real_acc=0.6875]
+ 85%|████████▌ | 85/100 [02:04&lt;00:21,  1.46s/it, D_loss=1.5087, G_loss=0.6101, fake_acc=0.4375, p=0.3, real_acc=0.5625] 
+ 86%|████████▌ | 86/100 [02:04&lt;00:20,  1.45s/it, D_loss=1.5087, G_loss=0.6101, fake_acc=0.4375, p=0.3, real_acc=0.5625]
+ 86%|████████▌ | 86/100 [02:06&lt;00:20,  1.45s/it, D_loss=1.4501, G_loss=0.6788, fake_acc=0.5000, p=0.35, real_acc=0.5000]
+ 87%|████████▋ | 87/100 [02:06&lt;00:18,  1.44s/it, D_loss=1.4501, G_loss=0.6788, fake_acc=0.5000, p=0.35, real_acc=0.5000]
+ 87%|████████▋ | 87/100 [02:07&lt;00:18,  1.44s/it, D_loss=1.4937, G_loss=0.6198, fake_acc=0.3125, p=0.3, real_acc=0.6875] 
+ 88%|████████▊ | 88/100 [02:07&lt;00:17,  1.45s/it, D_loss=1.4937, G_loss=0.6198, fake_acc=0.3125, p=0.3, real_acc=0.6875]
+ 88%|████████▊ | 88/100 [02:09&lt;00:17,  1.45s/it, D_loss=1.4647, G_loss=0.6330, fake_acc=0.4375, p=0.35, real_acc=0.6250]
+ 89%|████████▉ | 89/100 [02:09&lt;00:16,  1.49s/it, D_loss=1.4647, G_loss=0.6330, fake_acc=0.4375, p=0.35, real_acc=0.6250]
+ 89%|████████▉ | 89/100 [02:10&lt;00:16,  1.49s/it, D_loss=1.5032, G_loss=0.5832, fake_acc=0.2500, p=0.4, real_acc=0.6875] 
+ 90%|█████████ | 90/100 [02:10&lt;00:14,  1.47s/it, D_loss=1.5032, G_loss=0.5832, fake_acc=0.2500, p=0.4, real_acc=0.6875]
+ 90%|█████████ | 90/100 [02:11&lt;00:14,  1.47s/it, D_loss=1.5015, G_loss=0.6109, fake_acc=0.3125, p=0.45, real_acc=0.5625]
+ 91%|█████████ | 91/100 [02:11&lt;00:13,  1.45s/it, D_loss=1.5015, G_loss=0.6109, fake_acc=0.3125, p=0.45, real_acc=0.5625]
+ 91%|█████████ | 91/100 [02:13&lt;00:13,  1.45s/it, D_loss=1.4287, G_loss=0.6639, fake_acc=0.4375, p=0.5, real_acc=0.6875] 
+ 92%|█████████▏| 92/100 [02:13&lt;00:11,  1.46s/it, D_loss=1.4287, G_loss=0.6639, fake_acc=0.4375, p=0.5, real_acc=0.6875]
+ 92%|█████████▏| 92/100 [02:14&lt;00:11,  1.46s/it, D_loss=1.3535, G_loss=0.7253, fake_acc=0.6250, p=0.55, real_acc=0.7500]
+ 93%|█████████▎| 93/100 [02:14&lt;00:10,  1.46s/it, D_loss=1.3535, G_loss=0.7253, fake_acc=0.6250, p=0.55, real_acc=0.7500]
+ 93%|█████████▎| 93/100 [02:16&lt;00:10,  1.46s/it, D_loss=1.4395, G_loss=0.6998, fake_acc=0.6875, p=0.6, real_acc=0.3125] 
+ 94%|█████████▍| 94/100 [02:16&lt;00:08,  1.46s/it, D_loss=1.4395, G_loss=0.6998, fake_acc=0.6875, p=0.6, real_acc=0.3125]
+ 94%|█████████▍| 94/100 [02:17&lt;00:08,  1.46s/it, D_loss=1.4412, G_loss=0.6818, fake_acc=0.5000, p=0.55, real_acc=0.3750]
+ 95%|█████████▌| 95/100 [02:17&lt;00:07,  1.45s/it, D_loss=1.4412, G_loss=0.6818, fake_acc=0.5000, p=0.55, real_acc=0.3750]
+ 95%|█████████▌| 95/100 [02:19&lt;00:07,  1.45s/it, D_loss=1.3689, G_loss=0.7366, fake_acc=0.6875, p=0.5, real_acc=0.4375] 
+ 96%|█████████▌| 96/100 [02:19&lt;00:05,  1.45s/it, D_loss=1.3689, G_loss=0.7366, fake_acc=0.6875, p=0.5, real_acc=0.4375]
+ 96%|█████████▌| 96/100 [02:20&lt;00:05,  1.45s/it, D_loss=1.5216, G_loss=0.6422, fake_acc=0.3750, p=0.45, real_acc=0.3125]
+ 97%|█████████▋| 97/100 [02:20&lt;00:04,  1.46s/it, D_loss=1.5216, G_loss=0.6422, fake_acc=0.3750, p=0.45, real_acc=0.3125]
+ 97%|█████████▋| 97/100 [02:22&lt;00:04,  1.46s/it, D_loss=1.4267, G_loss=0.6668, fake_acc=0.5000, p=0.4, real_acc=0.5000] 
+ 98%|█████████▊| 98/100 [02:22&lt;00:02,  1.46s/it, D_loss=1.4267, G_loss=0.6668, fake_acc=0.5000, p=0.4, real_acc=0.5000]
+ 98%|█████████▊| 98/100 [02:23&lt;00:02,  1.46s/it, D_loss=1.5262, G_loss=0.6049, fake_acc=0.3125, p=0.35, real_acc=0.4375]
+ 99%|█████████▉| 99/100 [02:23&lt;00:01,  1.46s/it, D_loss=1.5262, G_loss=0.6049, fake_acc=0.3125, p=0.35, real_acc=0.4375]
+ 99%|█████████▉| 99/100 [02:25&lt;00:01,  1.46s/it, D_loss=1.4996, G_loss=0.6034, fake_acc=0.3125, p=0.3, real_acc=0.5625] 
+100%|██████████| 100/100 [02:25&lt;00:00,  1.47s/it, D_loss=1.4996, G_loss=0.6034, fake_acc=0.3125, p=0.3, real_acc=0.5625]
+100%|██████████| 100/100 [02:25&lt;00:00,  1.45s/it, D_loss=1.4996, G_loss=0.6034, fake_acc=0.3125, p=0.3, real_acc=0.5625]</code></pre>
+</div>
+</div>
+<p>plotting a smoothed line plot of the <code>real_acc</code> and <code>p</code> values over the training steps with a straight line at the <code>target real accuracy</code></p>
+<div id="cell-26" class="cell" data-quarto-private-1="{&quot;key&quot;:&quot;execution&quot;,&quot;value&quot;:{&quot;iopub.execute_input&quot;:&quot;2027-01-01T16:06:04.884918Z&quot;,&quot;iopub.status.busy&quot;:&quot;2027-01-01T16:06:04.884738Z&quot;,&quot;iopub.status.idle&quot;:&quot;2027-01-01T16:06:05.032268Z&quot;,&quot;shell.execute_reply&quot;:&quot;2027-01-01T16:06:05.031465Z&quot;}}" data-outputid="5639d89b-13a5-4825-98e2-16e3c4139e5a" data-execution_count="16">
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>window <span class="op">=</span> <span class="dv">32</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>steps <span class="op">=</span> np.arange(<span class="bu">len</span>(real_acc_history))</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>smoothed_steps <span class="op">=</span> steps[window <span class="op">-</span> <span class="dv">1</span> :]</span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a>smoothed_real_acc <span class="op">=</span> np.convolve(real_acc_history, np.ones(window) <span class="op">/</span> window, mode<span class="op">=</span><span class="st">"valid"</span>)</span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>smoothed_ada_p <span class="op">=</span> np.convolve(ada_p_history, np.ones(window) <span class="op">/</span> window, mode<span class="op">=</span><span class="st">"valid"</span>)</span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>target_acc_line <span class="op">=</span> (</span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a>    np.ones_like(</span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>        steps,</span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    <span class="op">*</span> ada.target_real_acc</span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>plt.figure(figsize<span class="op">=</span>(<span class="dv">16</span>, <span class="dv">8</span>))</span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>plt.plot(steps, ada_p_history, color<span class="op">=</span><span class="st">"blue"</span>, alpha<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>plt.plot(steps, real_acc_history, color<span class="op">=</span><span class="st">"red"</span>, alpha<span class="op">=</span><span class="fl">0.1</span>)</span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>plt.plot(steps, target_acc_line, color<span class="op">=</span><span class="st">"black"</span>, label<span class="op">=</span><span class="st">"target real accuracy"</span>, linewidth<span class="op">=</span><span class="fl">0.5</span>)</span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>plt.plot(smoothed_steps, smoothed_real_acc, color<span class="op">=</span><span class="st">"red"</span>, label<span class="op">=</span><span class="st">"real accuracy"</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>plt.plot(smoothed_steps, smoothed_ada_p, color<span class="op">=</span><span class="st">"blue"</span>, label<span class="op">=</span><span class="st">"ADA p"</span>, linewidth<span class="op">=</span><span class="dv">2</span>)</span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>plt.legend(</span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>    loc<span class="op">=</span><span class="st">"lower center"</span>,</span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a>    ncol<span class="op">=</span><span class="dv">3</span>,</span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a>    bbox_to_anchor<span class="op">=</span>(<span class="fl">0.5</span>, <span class="fl">0.01</span>),</span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="cell-output cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="adaptive_discriminator_augmentation_preset_files/figure-html/cell-17-output-1.png" class="img-fluid figure-img" alt="As training progresses, real accuracy levels off near the target while the probability of augmentation rises."></p>
+<figcaption>As the discriminator reaches its target accuracy, ADA increases the fraction of augmented images.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>it’s clear to notice that the <em>Discriminator</em>’s accuracy identifying real images <strong>hovered</strong> around the target value we set, dynamically enforced by image augmentations governed by <code>p</code></p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/www\.kornia\.org\/tutorials\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 kornia.org — Computer vision for robotics &amp; spatial AI</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/">
+<p>Home</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/playground/">
+<p>Playground</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/">
+<p>Blog</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/">
+<p>News</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/sponsor/">
+<p>Sponsor</p>
+</a>
+  </li>  
+</ul>
+    <div class="toc-actions d-sm-block d-md-none"><ul><li><a href="https://github.dev/kornia/tutorials/blob/master/nbs/adaptive_discriminator_augmentation_preset.ipynb" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/kornia/tutorials/blob/master/nbs/adaptive_discriminator_augmentation_preset.ipynb" class="toc-action"><i class="bi empty"></i>View source</a></li><li><a href="https://github.com/kornia/tutorials/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia">
+      <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/kornia_foss">
+      <i class="bi bi-twitter-x" role="img" aria-label="X">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/company/kornia/">
+      <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

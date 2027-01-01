@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.10">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.">
+
+<title>Tutorials – kornia.org</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./tutorials/_static/img/kornia_logo_favicon.png" rel="icon" type="image/png">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-dark-d36fce7544e09e2f71d3c1d405471a66.css" rel="stylesheet" class="quarto-color-scheme quarto-color-alternate" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-3914dc96a7ab8c4c828053ca89e1e9ca.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-dark-82fe6230f2c364e2d8fcabbd9af121e7.min.css" rel="stylesheet" append-hash="true" class="quarto-color-scheme quarto-color-alternate" id="quarto-bootstrap" data-mode="dark">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<script>
+// Sync theme preference bidirectionally with kornia.org (localStorage key: "kornia-theme").
+// Quarto always binds "default" to data-mode="light" and "alternate" to data-mode="dark".
+// When no explicit choice is stored, default to dark ("alternate") to match kornia.org's theme.js.
+(function () {
+  var KORNIA_KEY = "kornia-theme";
+  var QUARTO_KEY = "quarto-color-scheme";
+  try {
+    var korniaTheme = localStorage.getItem(KORNIA_KEY);
+    localStorage.setItem(QUARTO_KEY, korniaTheme === "light" ? "default" : "alternate");
+  } catch (e) {}
+
+  document.addEventListener("DOMContentLoaded", function () {
+    function syncBack() {
+      try {
+        var isDark = document.body.classList.contains("quarto-dark");
+        localStorage.setItem(KORNIA_KEY, isDark ? "dark" : "light");
+      } catch (e) {}
+    }
+    var obs = new MutationObserver(function () { syncBack(); });
+    obs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>
+
+
+<meta property="og:title" content="Tutorials – kornia.org">
+<meta property="og:description" content="Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.">
+<meta property="og:image" content="https://www.kornia.org/tutorials/tutorials/assets/image_matching.png">
+<meta property="og:site_name" content="kornia.org">
+<meta property="og:image:alt" content="Match two images preview">
+<meta property="og:image:height" content="630">
+<meta property="og:image:width" content="1606">
+<meta name="twitter:title" content="Tutorials – kornia.org">
+<meta name="twitter:description" content="Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.">
+<meta name="twitter:image" content="https://www.kornia.org/tutorials/tutorials/assets/image_matching.png">
+<meta name="twitter:site" content="@kornia_foss">
+<meta name="twitter:image:alt" content="Match two images preview">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://www.kornia.org/tutorials/">
+<!-- kornia-seo:start -->
+<meta property="og:url" content="https://www.kornia.org/tutorials/">
+<link rel="alternate" type="text/plain" title="Kornia Tutorials llms.txt" href="https://www.kornia.org/tutorials/llms.txt">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Kornia",
+          "item": "https://www.kornia.org/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Tutorials",
+          "item": "https://www.kornia.org/tutorials/"
+        }
+      ]
+    },
+    {
+      "@type": "CollectionPage",
+      "name": "Kornia Tutorials",
+      "description": "Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.",
+      "url": "https://www.kornia.org/tutorials/",
+      "mainEntity": {
+        "@type": "ItemList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Match two images",
+            "url": "https://www.kornia.org/tutorials/nbs/image_matching.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Align two images",
+            "url": "https://www.kornia.org/tutorials/nbs/image_registration.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Stitch a panorama",
+            "url": "https://www.kornia.org/tutorials/nbs/image_stitching.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 4,
+            "name": "Transform images and labels together",
+            "url": "https://www.kornia.org/tutorials/nbs/data_augmentation_sequential.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 5,
+            "name": "Segment an object with prompts",
+            "url": "https://www.kornia.org/tutorials/nbs/visual_prompter.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 6,
+            "name": "Denoise an image by optimizing pixels",
+            "url": "https://www.kornia.org/tutorials/nbs/total_variation_denoising.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 7,
+            "name": "Stream images for a vision-language model",
+            "url": "https://www.kornia.org/tutorials/nbs/ray_vlm_pipeline.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 8,
+            "name": "Fast image I/O and processing with kornia-rs",
+            "url": "https://www.kornia.org/tutorials/nbs/kornia_rs_python_rust.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 9,
+            "name": "Export and run Kornia pipelines with ONNX and torch.compile",
+            "url": "https://www.kornia.org/tutorials/nbs/export_deploy_onnx.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 10,
+            "name": "Camera models, 3D projection, and PnP pose estimation",
+            "url": "https://www.kornia.org/tutorials/nbs/camera_geometry_pnp.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 11,
+            "name": "Match line segments (SOLD2)",
+            "url": "https://www.kornia.org/tutorials/nbs/line_detection_and_matching_sold2.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 12,
+            "name": "Interoperate with OpenCV keypoints",
+            "url": "https://www.kornia.org/tutorials/nbs/descriptors_matching.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 13,
+            "name": "Tile and reconstruct an image",
+            "url": "https://www.kornia.org/tutorials/nbs/extract_combine_patches.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 14,
+            "name": "Warp an image and its points",
+            "url": "https://www.kornia.org/tutorials/nbs/geometric_transforms.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 15,
+            "name": "Blur detected faces",
+            "url": "https://www.kornia.org/tutorials/nbs/face_detection.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 16,
+            "name": "Improve contrast (Lab vs RGB)",
+            "url": "https://www.kornia.org/tutorials/nbs/image_histogram.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 17,
+            "name": "Avoid aliasing in resampling and local features",
+            "url": "https://www.kornia.org/tutorials/nbs/aliased_and_not_aliased_patch_extraction.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 18,
+            "name": "Whiten a batch (ZCA)",
+            "url": "https://www.kornia.org/tutorials/nbs/zca_whitening.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 19,
+            "name": "Train a GAN with limited data (ADA)",
+            "url": "https://www.kornia.org/tutorials/nbs/adaptive_discriminator_augmentation_preset.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 20,
+            "name": "Decode Bayer RAW to RGB",
+            "url": "https://www.kornia.org/tutorials/nbs/color_raw_to_rgb.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 21,
+            "name": "Read YUV420 video to RGB",
+            "url": "https://www.kornia.org/tutorials/nbs/color_yuv420_to_rgb.html"
+          }
+        ]
+      }
+    }
+  ]
+}
+</script>
+<!-- kornia-seo:end -->
+</head>
+
+<body class="nav-fixed quarto-dark"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a><script id="quarto-html-before-body" type="application/javascript">
+    const toggleBodyColorMode = (bsSheetEl) => {
+      const mode = bsSheetEl.getAttribute("data-mode");
+      const bodyEl = window.document.querySelector("body");
+      if (mode === "dark") {
+        bodyEl.classList.add("quarto-dark");
+        bodyEl.classList.remove("quarto-light");
+      } else {
+        bodyEl.classList.add("quarto-light");
+        bodyEl.classList.remove("quarto-dark");
+      }
+    }
+    const toggleBodyColorPrimary = () => {
+      const bsSheetEl = window.document.querySelector("link#quarto-bootstrap:not([rel=disabled-stylesheet])");
+      if (bsSheetEl) {
+        toggleBodyColorMode(bsSheetEl);
+      }
+    }
+    const setColorSchemeToggle = (alternate) => {
+      const toggles = window.document.querySelectorAll('.quarto-color-scheme-toggle');
+      for (let i=0; i < toggles.length; i++) {
+        const toggle = toggles[i];
+        if (toggle) {
+          toggle.setAttribute("aria-checked", alternate ? "true" : "false");
+          if (alternate) {
+            toggle.classList.add("alternate");
+          } else {
+            toggle.classList.remove("alternate");
+          }
+        }
+      }
+    };
+    const toggleColorMode = (alternate) => {
+      // Switch the stylesheets
+      const primaryStylesheets = window.document.querySelectorAll('link.quarto-color-scheme:not(.quarto-color-alternate)');
+      const alternateStylesheets = window.document.querySelectorAll('link.quarto-color-scheme.quarto-color-alternate');
+      manageTransitions('#quarto-margin-sidebar .nav-link', false);
+      if (alternate) {
+        // note: dark is layered on light, we don't disable primary!
+        enableStylesheet(alternateStylesheets);
+        for (const sheetNode of alternateStylesheets) {
+          if (sheetNode.id === "quarto-bootstrap") {
+            toggleBodyColorMode(sheetNode);
+          }
+        }
+      } else {
+        disableStylesheet(alternateStylesheets);
+        enableStylesheet(primaryStylesheets)
+        toggleBodyColorPrimary();
+      }
+      manageTransitions('#quarto-margin-sidebar .nav-link', true);
+      // Switch the toggles
+      setColorSchemeToggle(alternate)
+    }
+    // Hack to workaround the fact that safari doesn't
+    // properly recolor the scrollbar when toggling (#1455).
+    // Not run on load: stylesheets are set before first paint there, and
+    // scrolling would undo the scroll to a URL fragment (#14973).
+    // The one pixel nudge keeps the reader where they were.
+    const refreshSafariScrollbar = () => {
+      if (navigator.userAgent.indexOf('Safari') > 0 && navigator.userAgent.indexOf('Chrome') == -1) {
+        manageTransitions("body", false);
+        const scrollY = window.scrollY;
+        window.scrollTo(0, scrollY > 0 ? scrollY - 1 : 1);
+        setTimeout(() => {
+          window.scrollTo(0, scrollY);
+          manageTransitions("body", true);
+        }, 40);
+      }
+    }
+    const disableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        stylesheet.rel = 'disabled-stylesheet';
+      }
+    }
+    const enableStylesheet = (stylesheets) => {
+      for (let i=0; i < stylesheets.length; i++) {
+        const stylesheet = stylesheets[i];
+        if(stylesheet.rel !== 'stylesheet') { // for Chrome, which will still FOUC without this check
+          stylesheet.rel = 'stylesheet';
+        }
+      }
+    }
+    const manageTransitions = (selector, allowTransitions) => {
+      const els = window.document.querySelectorAll(selector);
+      for (let i=0; i < els.length; i++) {
+        const el = els[i];
+        if (allowTransitions) {
+          el.classList.remove('notransition');
+        } else {
+          el.classList.add('notransition');
+        }
+      }
+    }
+    const isFileUrl = () => {
+      return window.location.protocol === 'file:';
+    }
+    const hasAlternateSentinel = () => {
+      let styleSentinel = getColorSchemeSentinel();
+      if (styleSentinel !== null) {
+        return styleSentinel === "alternate";
+      } else {
+        return false;
+      }
+    }
+    const setStyleSentinel = (alternate) => {
+      const value = alternate ? "alternate" : "default";
+      if (!isFileUrl()) {
+        window.localStorage.setItem("quarto-color-scheme", value);
+      } else {
+        localAlternateSentinel = value;
+      }
+    }
+    const getColorSchemeSentinel = () => {
+      if (!isFileUrl()) {
+        const storageValue = window.localStorage.getItem("quarto-color-scheme");
+        return storageValue != null ? storageValue : localAlternateSentinel;
+      } else {
+        return localAlternateSentinel;
+      }
+    }
+    const toggleGiscusIfUsed = (isAlternate, darkModeDefault) => {
+      const baseTheme = document.querySelector('#giscus-base-theme')?.value ?? 'light';
+      const alternateTheme = document.querySelector('#giscus-alt-theme')?.value ?? 'dark';
+      let newTheme = '';
+      if(authorPrefersDark) {
+        newTheme = isAlternate ? baseTheme : alternateTheme;
+      } else {
+        newTheme = isAlternate ? alternateTheme : baseTheme;
+      }
+      const changeGiscusTheme = () => {
+        // From: https://github.com/giscus/giscus/issues/336
+        const sendMessage = (message) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe) return;
+          iframe.contentWindow.postMessage({ giscus: message }, 'https://giscus.app');
+        }
+        sendMessage({
+          setConfig: {
+            theme: newTheme
+          }
+        });
+      }
+      const isGiscussLoaded = window.document.querySelector('iframe.giscus-frame') !== null;
+      if (isGiscussLoaded) {
+        changeGiscusTheme();
+      }
+    };
+    const authorPrefersDark = true;
+    const darkModeDefault = authorPrefersDark;
+    let localAlternateSentinel = darkModeDefault ? 'alternate' : 'default';
+    // Dark / light mode switch
+    window.quartoToggleColorScheme = () => {
+      // Read the current dark / light value
+      let toAlternate = !hasAlternateSentinel();
+      toggleColorMode(toAlternate);
+      refreshSafariScrollbar();
+      setStyleSentinel(toAlternate);
+      toggleGiscusIfUsed(toAlternate, darkModeDefault);
+      window.dispatchEvent(new Event('resize'));
+    };
+    // Switch to dark mode if need be
+    if (hasAlternateSentinel()) {
+      toggleColorMode(true);
+    } else {
+      toggleColorMode(false);
+    }
+  </script>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top quarto-banner">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a class="navbar-brand" href="https://www.kornia.org/">
+    <span class="navbar-title">kornia.org</span>
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-experiment" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Experiment</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-experiment">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/">
+ <span class="dropdown-text">Vision operators</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/models/object-detection-rtdetr/">
+ <span class="dropdown-text">Models</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/playground/pipelines/">
+ <span class="dropdown-text">Pipelines</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/robot/">
+ <span class="dropdown-text">Robot simulator</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-projects" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Projects</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-projects">    
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia">
+ <span class="dropdown-text">kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia-rs">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/bubbaloop">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/slam/">
+ <span class="dropdown-text">kornia-slam</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/vision-rt">
+ <span class="dropdown-text">vision-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/sensor-rt">
+ <span class="dropdown-text">sensor-rt</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/projects/">
+ <span class="dropdown-text">All projects →</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-docs" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Docs</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-docs">    
+        <li>
+    <a class="dropdown-item" href="https://kornia.readthedocs.io">
+ <span class="dropdown-text">Kornia (PyTorch)</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://docs.rs/kornia-imgproc">
+ <span class="dropdown-text">kornia-rs</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/bubbaloop/">
+ <span class="dropdown-text">Bubbaloop</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="./index.html">
+ <span class="dropdown-text">Tutorials</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link active" href="./index.html" aria-current="page"> 
+<span class="menu-text">Tutorials</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/"> 
+<span class="menu-text">News</span></a>
+  </li>  
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-support" role="link" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Support</span>
+    </a>
+    <ul class="dropdown-menu" aria-labelledby="nav-menu-support">    
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/sponsor/">
+ <span class="dropdown-text">Sponsor Kornia</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://www.kornia.org/community/">
+ <span class="dropdown-text">Community</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://discord.gg/HfnywwpBnD">
+ <span class="dropdown-text">Discord</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/discussions">
+ <span class="dropdown-text">GitHub Discussions</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://github.com/kornia/kornia/issues/new/choose">
+ <span class="dropdown-text">Report a bug</span></a>
+  </li>  
+    </ul>
+  </li>
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia"> <i class="bi bi-github" role="img" aria-label="Kornia on GitHub">
+</i> 
+<span class="menu-text"></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+  <button type="button" role="switch" aria-checked="false" class="quarto-color-scheme-toggle quarto-navigation-tool  px-1" onclick="window.quartoToggleColorScheme(); return false;" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi"></i></button>
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<header id="title-block-header" class="quarto-title-block default page-columns page-full">
+  <div class="quarto-title-banner page-columns page-full">
+    <div class="quarto-title column-page">
+      <h1 class="title">Tutorials</h1>
+            <p class="subtitle lead">Reproducible end-to-end workflows for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.</p>
+                  <div>
+        <div class="description">
+          Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab.
+        </div>
+      </div>
+                </div>
+  </div>
+    
+  
+  <div class="quarto-title-meta column-page">
+
+      
+    
+      
+    </div>
+    
+  
+  </header><div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-full page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    
+<!-- main -->
+<main class="content quarto-banner-title-block column-page" id="quarto-document-content" tabindex="-1">
+
+
+
+
+
+
+<p class="kt-playground-note">Trying a single operation? <a href="https://www.kornia.org/playground/">Open Playground →</a></p>
+
+<div class="kt-filter-bar" role="region" aria-label="Filter tutorials">
+  <div class="kt-filter-top">
+    <label class="kt-search-wrap" for="kt-search">
+      <span class="visually-hidden">Search tutorials</span>
+      <input id="kt-search" class="kt-search-input" type="search" placeholder="Search guides by title, topic, or API..." autocomplete="off">
+    </label>
+    <div class="kt-filter-meta">
+      <span id="kt-count" class="kt-count" aria-live="polite">Showing 21 of 21 guides</span>
+      <button id="kt-clear" class="kt-clear-btn" type="button" hidden="">Clear filter</button>
+    </div>
+  </div>
+  <div class="kt-cats" role="group" aria-label="Filter by category">
+    <button class="kt-cat-btn is-active" type="button" data-cat="all" aria-pressed="true">all</button>
+    <button class="kt-cat-btn" type="button" data-cat="augmentation" aria-pressed="false">augmentation</button>
+    <button class="kt-cat-btn" type="button" data-cat="data-loading" aria-pressed="false">data-loading</button>
+    <button class="kt-cat-btn" type="button" data-cat="deployment" aria-pressed="false">deployment</button>
+    <button class="kt-cat-btn" type="button" data-cat="detection" aria-pressed="false">detection</button>
+    <button class="kt-cat-btn" type="button" data-cat="differentiable" aria-pressed="false">differentiable</button>
+    <button class="kt-cat-btn" type="button" data-cat="geometry" aria-pressed="false">geometry</button>
+    <button class="kt-cat-btn" type="button" data-cat="image-io" aria-pressed="false">image-io</button>
+    <button class="kt-cat-btn" type="button" data-cat="image-processing" aria-pressed="false">image-processing</button>
+    <button class="kt-cat-btn" type="button" data-cat="kornia" aria-pressed="false">kornia</button>
+    <button class="kt-cat-btn" type="button" data-cat="kornia-rs" aria-pressed="false">kornia-rs</button>
+    <button class="kt-cat-btn" type="button" data-cat="matching" aria-pressed="false">matching</button>
+    <button class="kt-cat-btn" type="button" data-cat="segmentation" aria-pressed="false">segmentation</button>
+  </div>
+</div>
+
+<section id="kt-featured-section" class="kt-section">
+  <h2 class="anchored">Featured runnable guides</h2>
+  <p class="kt-section-desc">Multi-step workflows covering image matching, differentiable optimization, joint label augmentation, prompting, ONNX deployment, 3D geometry, and Rust pipelines.</p>
+
+  <div class="kt-grid">
+    <a class="kt-card" href="nbs/image_matching.html" data-item="guide" data-categories="matching kornia">
+      <img class="kt-card__img" src="tutorials/assets/image_matching.png" alt="Match two images preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">matching · kornia</span>
+        <h3 class="kt-card__title anchored">Match two images</h3>
+        <p class="kt-card__desc">Find correspondences and verify inliers with LoFTR, XFeat, and DISK + LightGlue, with links to Kornia's matching benchmarks.</p>
+        <span class="kt-card__meta">Dmytro Mishkin</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/image_registration.html" data-item="guide" data-categories="differentiable geometry kornia">
+      <img class="kt-card__img" src="tutorials/assets/image_registration.png" alt="Align two images preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">differentiable · geometry · kornia</span>
+        <h3 class="kt-card__title anchored">Align two images</h3>
+        <p class="kt-card__desc">Register overlapping images on GPU with ImageRegistrator and direct PyTorch autograd homography optimization.</p>
+        <span class="kt-card__meta">Dmytro Mishkin, Edgar Riba</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/image_stitching.html" data-item="guide" data-categories="matching geometry kornia">
+      <img class="kt-card__img" src="tutorials/assets/image_stitching.png" alt="Stitch a panorama preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">matching · geometry · kornia</span>
+        <h3 class="kt-card__title anchored">Stitch a panorama</h3>
+        <p class="kt-card__desc">Combine feature matching, homography warping, and blending into a panorama using ImageStitcher and LoFTR.</p>
+        <span class="kt-card__meta">Edgar Riba</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/data_augmentation_sequential.html" data-item="guide" data-categories="augmentation kornia">
+      <img class="kt-card__img" src="tutorials/assets/data_augmentation_sequential.png" alt="Transform images and labels together preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">augmentation · kornia</span>
+        <h3 class="kt-card__title anchored">Transform images and labels together</h3>
+        <p class="kt-card__desc">Apply synchronized GPU augmentations and inverse transforms across images, masks, bounding boxes, keypoints, mosaics, and patches.</p>
+        <span class="kt-card__meta">Jian Shi, Edgar Riba</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/visual_prompter.html" data-item="guide" data-categories="segmentation kornia">
+      <img class="kt-card__img" src="tutorials/assets/visual_prompter.png" alt="Segment an object with prompts preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">segmentation · kornia</span>
+        <h3 class="kt-card__title anchored">Segment an object with prompts</h3>
+        <p class="kt-card__desc">Run repeated point, box, and mask queries on an image using Kornia's VisualPrompter API with Segment Anything (SAM).</p>
+        <span class="kt-card__meta">João G. Atkinson</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/total_variation_denoising.html" data-item="guide" data-categories="differentiable image-processing kornia">
+      <img class="kt-card__img" src="tutorials/assets/total_variation_denoising.png" alt="Denoise an image by optimizing pixels preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">differentiable · image-processing · kornia</span>
+        <h3 class="kt-card__title anchored">Denoise an image by optimizing pixels</h3>
+        <p class="kt-card__desc">Optimize pixel values directly against the differentiable total_variation loss to remove noise while controlling edge preservation.</p>
+        <span class="kt-card__meta">Edgar Riba</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/ray_vlm_pipeline.html" data-item="guide" data-categories="data-loading kornia-rs">
+      <img class="kt-card__img" src="tutorials/assets/ray_vlm_pipeline.png" alt="Stream images for a vision-language model preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">data-loading · kornia-rs</span>
+        <h3 class="kt-card__title anchored">Stream images for a vision-language model</h3>
+        <p class="kt-card__desc">Build a lazy, high-throughput VLM data pipeline combining Ray Data streaming with Rust image decoding and resizing in kornia-rs.</p>
+        <span class="kt-card__meta">Sai Vinay Bhoomireddy</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/kornia_rs_python_rust.html" data-item="guide" data-categories="image-io image-processing kornia-rs">
+      <img class="kt-card__img" src="tutorials/assets/kornia_rs_python_rust.png" alt="Fast image I/O and processing with kornia-rs preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">image-io · image-processing · kornia-rs</span>
+        <h3 class="kt-card__title anchored">Fast image I/O and processing with kornia-rs</h3>
+        <p class="kt-card__desc">Decode JPEGs, run SIMD-accelerated Rust ops and SIFT from Python, pass tensors zero-copy to PyTorch via DLPack, and see the native Rust equivalent.</p>
+        <span class="kt-card__meta">The Kornia team</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/export_deploy_onnx.html" data-item="guide" data-categories="deployment kornia">
+      <img class="kt-card__img" src="tutorials/assets/export_deploy_onnx.png" alt="Export and run Kornia pipelines with ONNX and torch.compile preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">deployment · kornia</span>
+        <h3 class="kt-card__title anchored">Export and run pipelines with ONNX &amp; torch.compile</h3>
+        <p class="kt-card__desc">Compile a Kornia pipeline graph-break-free with torch.compile, export to ONNX with dynamic shapes, run in ONNX Runtime, and chain graphs with ONNXSequential.</p>
+        <span class="kt-card__meta">The Kornia team</span>
+      </div>
+    </a>
+
+    <a class="kt-card" href="nbs/camera_geometry_pnp.html" data-item="guide" data-categories="geometry differentiable kornia">
+      <img class="kt-card__img" src="tutorials/assets/camera_geometry_pnp.png" alt="Camera models, 3D projection, and PnP pose estimation preview" loading="lazy">
+      <div class="kt-card__body">
+        <span class="kt-card__tag">geometry · differentiable · kornia</span>
+        <h3 class="kt-card__title anchored">Camera models, 3D projection &amp; PnP pose</h3>
+        <p class="kt-card__desc">Project and unproject 3D landmarks with PinholeCamera, solve PnP with solve_pnp_dlt, and refine camera pose via differentiable reprojection optimization.</p>
+        <span class="kt-card__meta">The Kornia team</span>
+      </div>
+    </a>
+  </div>
+</section>
+
+<section id="kt-recipes-section" class="kt-section">
+  <h2 class="anchored">Specialist recipes by topic</h2>
+  <p class="kt-section-desc">Focused workflows for specific vision tasks, geometric edge cases, and sensor formats.</p>
+
+  <div class="kt-recipes">
+    <div class="kt-recipe-group">
+      <h3 class="anchored">Matching</h3>
+      <ul class="kt-recipe-list">
+        <li class="kt-recipe-item" data-item="guide" data-categories="matching kornia">
+          <a href="nbs/line_detection_and_matching_sold2.html">Match line segments (SOLD2)</a>
+          <p>Detect and match structured line segments with occlusion-aware descriptors.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="matching kornia">
+          <a href="nbs/descriptors_matching.html">Interoperate with OpenCV keypoints</a>
+          <p>Pair OpenCV detectors with Kornia local descriptors (HardNet, AffNet, TFeat, MKD, HyNet) and matchers.</p>
+        </li>
+      </ul>
+    </div>
+
+    <div class="kt-recipe-group">
+      <h3 class="anchored">Geometry</h3>
+      <ul class="kt-recipe-list">
+        <li class="kt-recipe-item" data-item="guide" data-categories="geometry kornia">
+          <a href="nbs/extract_combine_patches.html">Tile and reconstruct an image</a>
+          <p>Extract and recombine tensor patches with boundary padding, plus geometric patch sampling.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="geometry kornia">
+          <a href="nbs/geometric_transforms.html">Warp an image and its points</a>
+          <p>Keep batched images and 2D coordinates consistent across geometric warps.</p>
+        </li>
+      </ul>
+    </div>
+
+    <div class="kt-recipe-group">
+      <h3 class="anchored">Image processing</h3>
+      <ul class="kt-recipe-list">
+        <li class="kt-recipe-item" data-item="guide" data-categories="image-processing kornia">
+          <a href="nbs/aliased_and_not_aliased_patch_extraction.html">Avoid aliasing in resampling &amp; features</a>
+          <p>Compare plain vs anti-aliased resizing and measure local descriptor degradation.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="image-processing kornia">
+          <a href="nbs/image_histogram.html">Improve contrast (Lab vs RGB)</a>
+          <p>Compare equalizing Lab lightness against independent RGB channel equalization.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="differentiable image-processing kornia">
+          <a href="nbs/zca_whitening.html">Whiten a batch (ZCA)</a>
+          <p>Differentiable ZCA whitening on image datasets.</p>
+        </li>
+      </ul>
+    </div>
+
+    <div class="kt-recipe-group">
+      <h3 class="anchored">Detection &amp; Augmentation</h3>
+      <ul class="kt-recipe-list">
+        <li class="kt-recipe-item" data-item="guide" data-categories="detection kornia">
+          <a href="nbs/face_detection.html">Blur detected faces</a>
+          <p>Detect face bounding boxes and apply localized blurring only over face regions.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="augmentation kornia">
+          <a href="nbs/adaptive_discriminator_augmentation_preset.html">Train a GAN with limited data (ADA)</a>
+          <p>Use AdaptiveDiscriminatorAugmentation inside a GAN training loop.</p>
+        </li>
+      </ul>
+    </div>
+
+    <div class="kt-recipe-group">
+      <h3 class="anchored">Image I/O &amp; Sensor Formats</h3>
+      <ul class="kt-recipe-list">
+        <li class="kt-recipe-item" data-item="guide" data-categories="image-io kornia">
+          <a href="nbs/color_raw_to_rgb.html">Decode Bayer RAW to RGB</a>
+          <p>Load raw camera sensor data and demosaic CFA patterns on GPU tensors.</p>
+        </li>
+        <li class="kt-recipe-item" data-item="guide" data-categories="image-io kornia">
+          <a href="nbs/color_yuv420_to_rgb.html">Read YUV420 video to RGB</a>
+          <p>Decode YUV420 planar video frames and match directly on the Y luma plane.</p>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div id="kt-empty" class="kt-empty" hidden="">
+  <p>No guides match the current filter.</p>
+  <button id="kt-empty-clear" class="kt-clear-btn" type="button">Clear filter</button>
+</div>
+
+<script>
+(function () {
+  var searchInput = document.getElementById("kt-search");
+  var catButtons = Array.prototype.slice.call(document.querySelectorAll(".kt-cat-btn"));
+  var items = Array.prototype.slice.call(document.querySelectorAll('[data-item="guide"]'));
+  var featuredSection = document.getElementById("kt-featured-section");
+  var recipesSection = document.getElementById("kt-recipes-section");
+  var recipeGroups = Array.prototype.slice.call(document.querySelectorAll(".kt-recipe-group"));
+  var countEl = document.getElementById("kt-count");
+  var clearBtn = document.getElementById("kt-clear");
+  var emptyEl = document.getElementById("kt-empty");
+  var emptyClearBtn = document.getElementById("kt-empty-clear");
+
+  var activeCat = "all";
+  var total = items.length;
+
+  function applyFilter() {
+    var query = (searchInput.value || "").trim().toLowerCase();
+    var visibleTotal = 0;
+    var visibleFeatured = 0;
+
+    items.forEach(function (el) {
+      var cats = (el.getAttribute("data-categories") || "").split(/\s+/);
+      var text = (el.textContent || "").toLowerCase() + " " + cats.join(" ");
+      var catMatch = activeCat === "all" || cats.indexOf(activeCat) !== -1;
+      var textMatch = !query || text.indexOf(query) !== -1;
+      var show = catMatch && textMatch;
+      el.hidden = !show;
+      if (show) {
+        visibleTotal += 1;
+        if (featuredSection.contains(el)) {
+          visibleFeatured += 1;
+        }
+      }
+    });
+
+    featuredSection.hidden = visibleFeatured === 0;
+
+    var visibleRecipes = 0;
+    recipeGroups.forEach(function (group) {
+      var groupItems = Array.prototype.slice.call(group.querySelectorAll('[data-item="guide"]'));
+      var groupVisible = groupItems.some(function (li) { return !li.hidden; });
+      group.hidden = !groupVisible;
+      if (groupVisible) {
+        visibleRecipes += 1;
+      }
+    });
+    recipesSection.hidden = visibleRecipes === 0;
+
+    var isFiltered = activeCat !== "all" || query.length > 0;
+    countEl.textContent = "Showing " + visibleTotal + " of " + total + " guide" + (total === 1 ? "" : "s");
+    clearBtn.hidden = !isFiltered;
+    emptyEl.hidden = visibleTotal > 0;
+  }
+
+  function setCategory(cat) {
+    activeCat = cat;
+    catButtons.forEach(function (btn) {
+      var selected = btn.getAttribute("data-cat") === cat;
+      btn.classList.toggle("is-active", selected);
+      btn.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    applyFilter();
+  }
+
+  function clearAll() {
+    searchInput.value = "";
+    setCategory("all");
+    searchInput.focus();
+  }
+
+  catButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var cat = btn.getAttribute("data-cat");
+      setCategory(cat === activeCat && cat !== "all" ? "all" : cat);
+    });
+  });
+
+  searchInput.addEventListener("input", applyFilter);
+  clearBtn.addEventListener("click", clearAll);
+  emptyClearBtn.addEventListener("click", clearAll);
+
+  // Support optional ?category=<name> deep link
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var initialCat = params.get("category");
+    if (initialCat && catButtons.some(function (b) { return b.getAttribute("data-cat") === initialCat; })) {
+      setCategory(initialCat);
+    }
+  } catch (e) {}
+})();
+</script>
+
+
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    // Ensure there is a toggle, if there isn't float one in the top right
+    if (window.document.querySelector('.quarto-color-scheme-toggle') === null) {
+      const toggle = window.document.createElement('button');
+      toggle.type = "button";
+      toggle.setAttribute("role", "switch");
+      toggle.setAttribute("aria-checked", "false");
+      toggle.classList.add('top-right');
+      toggle.classList.add('quarto-color-scheme-toggle');
+      toggle.setAttribute("aria-label", "Toggle dark mode");
+      toggle.onclick = function() { try { window.quartoToggleColorScheme(); } catch {} return false; };
+      const i = window.document.createElement("i");
+      i.classList.add('bi');
+      toggle.appendChild(i);
+      // Put the toggle in a landmark of its own, so that landmark navigation
+      // can reach it.
+      //
+      // The container is always a fresh direct child of body, and the toggle is
+      // never moved into page furniture that the theme or the author controls.
+      // The toggle is positioned against the page, so any ancestor that
+      // establishes a containing block captures it: a positioned element or a
+      // grid for position: absolute, and transform, filter, will-change or
+      // contain for position: fixed. A direct child of body has none of these
+      // to inherit, and the shift when one appears is silent and visual.
+      //
+      // ARIA says a document should have at most one banner, and axe reports a
+      // duplicate whether or not the banners carry distinct labels. So use a
+      // header when the page has no banner yet, and a named region otherwise.
+      //
+      // A header is a banner wherever it sits, unless it is inside sectioning
+      // content, so this cannot just look at the children of body: a custom
+      // page layout wraps the title block header in a plain div. An explicit
+      // role="banner" always counts.
+      const sectioning = 'article, aside, main, nav, section, [role="article"], [role="complementary"], [role="main"], [role="navigation"], [role="region"]';
+      const hasBanner = Array.from(
+        window.document.querySelectorAll('header:not([role]), [role="banner"]')
+      ).some(function(el) {
+        return el.hasAttribute("role") || el.closest(sectioning) === null;
+      });
+      const container = window.document.createElement(hasBanner ? "div" : "header");
+      if (hasBanner) {
+        container.setAttribute("role", "region");
+        container.setAttribute("aria-label", "Toggle dark mode");
+      }
+      container.classList.add('quarto-color-scheme-toggle-container');
+      container.appendChild(toggle);
+      window.document.body.appendChild(container);
+    }
+    setColorSchemeToggle(hasAlternateSentinel())
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/www\.kornia\.org\/tutorials\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>© 2026 kornia.org — Computer vision for robotics &amp; spatial AI</p>
+</div>   
+    <div class="nav-footer-center">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/">
+<p>Home</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/playground/">
+<p>Playground</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/blog/">
+<p>Blog</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/news/">
+<p>News</p>
+</a>
+  </li>  
+    <li class="nav-item">
+    <a class="nav-link" href="https://www.kornia.org/sponsor/">
+<p>Sponsor</p>
+</a>
+  </li>  
+</ul>
+    <div class="toc-actions"><ul><li><a href="https://github.com/kornia/tutorials/edit/master/index.qmd" class="toc-action"><i class="bi bi-github"></i>Edit this page</a></li><li><a href="https://github.com/kornia/tutorials/blob/master/index.qmd" class="toc-action"><i class="bi empty"></i>View source</a></li><li><a href="https://github.com/kornia/tutorials/issues/new" class="toc-action"><i class="bi empty"></i>Report an issue</a></li></ul></div></div>
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://github.com/kornia">
+      <i class="bi bi-github" role="img" aria-label="GitHub">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://x.com/kornia_foss">
+      <i class="bi bi-twitter-x" role="img" aria-label="X">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.linkedin.com/company/kornia/">
+      <i class="bi bi-linkedin" role="img" aria-label="LinkedIn">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>

@@ -135,6 +135,7 @@ website:
 
 format:
   html:
+    canonical-url: true
     include-in-header: tutorials/_static/theme-sync.html
     link-external-newwindow: false
     link-external-icon: false

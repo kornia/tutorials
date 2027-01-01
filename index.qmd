@@ -1,6 +1,7 @@
 ---
 title: "Tutorials"
 subtitle: "Reproducible end-to-end workflows for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab."
+description: "Reproducible end-to-end computer vision tutorials for Kornia (PyTorch) and kornia-rs (Rust). Every notebook runs in Google Colab."
 page-layout: full
 title-block-banner: true
 toc: false

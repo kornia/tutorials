@@ -16,6 +16,7 @@ import json
 import re
 import sys
 import xml.etree.ElementTree as ET
+from html.parser import HTMLParser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,6 +25,35 @@ SITE_URL = "https://www.kornia.org/tutorials"
 REPO_URL = "https://github.com/kornia/tutorials"
 RAW_BASE = "https://raw.githubusercontent.com/kornia/tutorials/master"
 COLAB_BASE = "https://colab.sandbox.google.com/github/kornia/tutorials/blob"
+
+
+class FigureParser(HTMLParser):
+    """Collect images and caption text belonging to each rendered figure."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.figures: list[tuple[list[str], str]] = []
+        self.stack: list[dict] = []
+        self.in_caption = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "figure":
+            self.stack.append({"alts": [], "caption": []})
+        elif tag == "img" and self.stack:
+            self.stack[-1]["alts"].append(dict(attrs).get("alt", ""))
+        elif tag == "figcaption" and self.stack:
+            self.in_caption += 1
+
+    def handle_data(self, data: str) -> None:
+        if self.stack and self.in_caption:
+            self.stack[-1]["caption"].append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "figcaption" and self.in_caption:
+            self.in_caption -= 1
+        elif tag == "figure" and self.stack:
+            figure = self.stack.pop()
+            self.figures.append((figure["alts"], " ".join("".join(figure["caption"]).split())))
 
 
 def load_manifest() -> dict:
@@ -363,6 +393,17 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
             if "figure-html/" in tag and not re.search(r'\balt="[^"]*[^"\s][^"]*"', tag, re.I):
                 errors.append(f"Missing figure description in {slug}. Set fig-alt in the notebook cell metadata.")
         if check_outputs:
+            parser = FigureParser()
+            parser.feed(txt)
+            notebook = json.loads((ROOT / "nbs" / f"{slug}.ipynb").read_text(encoding="utf-8"))
+            for cell in notebook.get("cells", []):
+                metadata = cell.get("metadata", {})
+                if "fig-cap" not in metadata:
+                    continue
+                caption = " ".join(metadata["fig-cap"].split())
+                alt = metadata.get("fig-alt")
+                if not any(alt in alts and caption == rendered for alts, rendered in parser.figures):
+                    errors.append(f"Missing figure caption attached to its image in {slug}: {caption}")
             for stderr_blk in re.findall(r'<div class="cell-output cell-output-stderr">(.*?)</div>', txt, re.S):
                 plain = html.unescape(re.sub(r"<[^>]+>", "", stderr_blk))
                 for wm in warn_re.finditer(plain):

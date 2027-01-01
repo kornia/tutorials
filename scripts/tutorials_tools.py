@@ -348,8 +348,8 @@ def cmd_verify(site_dir: Path, check_outputs: bool) -> int:
         if check_outputs:
             for stderr_blk in re.findall(r'<div class="cell-output cell-output-stderr">(.*?)</div>', txt, re.S):
                 plain = html.unescape(re.sub(r"<[^>]+>", "", stderr_blk))
-                for m in warn_re.finditer(plain):
-                    kornia_warnings.append(f"{slug}: {m.group(0).strip()}")
+                for wm in warn_re.finditer(plain):
+                    kornia_warnings.append(f"{slug}: {wm.group(0).strip()}")
 
     if check_outputs:
         if with_out != len(active_slugs):
